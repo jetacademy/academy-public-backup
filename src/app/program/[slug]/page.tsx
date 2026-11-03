@@ -849,7 +849,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
                     priceOfflineOld: isOfflineEbActive ? offlineNormalPrice : null,
                     isOfflineEbActive,
                     isOfflineSoldOut,
-                    onlineBatchId: activeOnlineBatch?.id,
+                    onlineBatchId: activeOnlineBatch?.id ?? nextBatch?.id,
                     offlineBatchId: activeOfflineBatch?.id,
                   }}
                 />

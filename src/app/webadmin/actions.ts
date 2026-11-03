@@ -807,10 +807,49 @@ export async function markPaid(formData: FormData) {
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000";
   const memberUrl = `${baseUrl}/member`;
   if (reg.program.price > 0) {
-    const scheduleStr = reg.batch ? formatJadwal(reg.batch.scheduleAt) : formatJadwal(reg.program.scheduleAt);
-    const zoomLinkVal = reg.batch ? (reg.batch.zoomLink || null) : reg.program.zoomLink;
-    const waGroupLinkVal = reg.batch ? (reg.batch.waGroupLink || null) : reg.program.waGroupLink;
-    const lmsLinkVal = reg.batch ? (reg.batch.recordingLink || null) : reg.program.lmsLink;
+    let currentBatch = reg.batch;
+    const isOffline = (reg as any).attendanceType === "OFFLINE";
+    if (!currentBatch && reg.programId) {
+      currentBatch = await prisma.programBatch.findFirst({
+        where: {
+          programId: reg.programId,
+          isActive: true,
+          scheduleAt: { gte: new Date() },
+          ...(isOffline
+            ? { OR: [{ batchType: "OFFLINE" }, { hasOffline: true }] }
+            : { NOT: { batchType: "OFFLINE" } }),
+        },
+        orderBy: { scheduleAt: "asc" },
+      });
+      if (!currentBatch) {
+        currentBatch = await prisma.programBatch.findFirst({
+          where: {
+            programId: reg.programId,
+            isActive: true,
+            ...(isOffline
+              ? { OR: [{ batchType: "OFFLINE" }, { hasOffline: true }] }
+              : { NOT: { batchType: "OFFLINE" } }),
+          },
+          orderBy: { scheduleAt: "desc" },
+        });
+      }
+      if (currentBatch) {
+        await prisma.registration.update({
+          where: { id: reg.id },
+          data: { batchId: currentBatch.id },
+        }).catch(() => {});
+      }
+    }
+
+    const offlineDate = currentBatch?.offlineScheduleAt
+      ? new Date(currentBatch.offlineScheduleAt)
+      : (currentBatch?.scheduleAt ? new Date(currentBatch.scheduleAt.getTime() + 2 * 86400000) : null);
+    const scheduleStr = isOffline && offlineDate
+      ? formatJadwal(offlineDate)
+      : (currentBatch ? formatJadwal(currentBatch.scheduleAt) : formatJadwal(reg.program.scheduleAt));
+    const zoomLinkVal = currentBatch ? (currentBatch.zoomLink || null) : reg.program.zoomLink;
+    const waGroupLinkVal = currentBatch ? (currentBatch.waGroupLink || null) : reg.program.waGroupLink;
+    const lmsLinkVal = currentBatch ? (currentBatch.recordingLink || null) : reg.program.lmsLink;
     await sendWa(reg.whatsapp, msgAccess({
       name: reg.name,
       programTitle: reg.program.title,
@@ -819,6 +858,8 @@ export async function markPaid(formData: FormData) {
       waGroupLink: waGroupLinkVal,
       lmsLink: lmsLinkVal,
       memberUrl,
+      attendanceType: (reg as any).attendanceType,
+      venue: currentBatch?.offlineVenue || "Coworking Space Kota Bekasi",
     }));
   } else {
     await sendWa(reg.whatsapp, msgPaid(reg.name, reg.program.title, memberUrl));

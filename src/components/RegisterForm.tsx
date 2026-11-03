@@ -136,11 +136,17 @@ export default function RegisterForm({
   const [checkingCode, setCheckingCode] = useState(false);
   const [hasCompletedProfile, setHasCompletedProfile] = useState(false);
 
-  // Filter batch berdasarkan tipe kehadiran
   const onlineBatches = (batches || []).filter((b) => b.batchType === "ONLINE" || !b.batchType);
   const offlineBatches = (batches || []).filter((b) => b.batchType === "OFFLINE" || b.hasOffline);
   const activeBatchesList = attendanceType === "ONLINE" ? onlineBatches : offlineBatches;
   const currentBatch = batches?.find((b) => b.id === batchId) ?? (attendanceType === "ONLINE" ? onlineBatches[0] : offlineBatches[0]);
+
+  // Sinkronisasi batchId ke batch pertama yang valid jika belum terpilih atau tidak cocok dengan format
+  useEffect(() => {
+    if (activeBatchesList.length > 0 && (!batchId || !activeBatchesList.some((b) => b.id === batchId))) {
+      setBatchId(activeBatchesList[0].id);
+    }
+  }, [attendanceType, activeBatchesList, batchId]);
 
   // Status pendaftaran per format & per batch
   const isOnlineRegistered = onlineBatches.some((b) => registeredBatchIds.includes(b.id)) || registeredAttendanceTypes.includes("ONLINE");
@@ -335,8 +341,9 @@ export default function RegisterForm({
     if (credentialVal && !isRegisteringForOther) {
       data.credential = credentialVal;
     }
-    if (batchId) {
-      data.batchId = batchId;
+    const effectiveBatchId = batchId || activeBatchesList[0]?.id || (attendanceType === "ONLINE" ? attendanceOptions?.onlineBatchId : attendanceOptions?.offlineBatchId) || batches?.[0]?.id;
+    if (effectiveBatchId) {
+      data.batchId = effectiveBatchId;
     }
     if (isPaid && voucherVal.trim()) {
       data.voucherCode = voucherVal.trim();

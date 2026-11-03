@@ -121,17 +121,55 @@ export async function POST(req: Request) {
         const memberUrl = `${baseUrl}/member`;
         const regAny = reg as any;
         const isOffline = regAny.attendanceType === "OFFLINE";
-        const offlineDate = regAny.batch?.offlineScheduleAt
-          ? new Date(regAny.batch.offlineScheduleAt)
-          : (reg.batch?.scheduleAt ? new Date(reg.batch.scheduleAt.getTime() + 2 * 86400000) : null);
+
+        // Resolusi batch: jika pendaftaran belum memiliki batchId, kaitkan otomatis ke batch aktif yang sesuai
+        let currentBatch = reg.batch;
+        if (!currentBatch && reg.programId) {
+          currentBatch = await prisma.programBatch.findFirst({
+            where: {
+              programId: reg.programId,
+              isActive: true,
+              scheduleAt: { gte: new Date() },
+              ...(isOffline
+                ? { OR: [{ batchType: "OFFLINE" }, { hasOffline: true }] }
+                : { NOT: { batchType: "OFFLINE" } }),
+            },
+            orderBy: { scheduleAt: "asc" },
+          });
+
+          // Fallback jika tidak ada batch mendatang: ambil batch aktif terbaru yang sesuai
+          if (!currentBatch) {
+            currentBatch = await prisma.programBatch.findFirst({
+              where: {
+                programId: reg.programId,
+                isActive: true,
+                ...(isOffline
+                  ? { OR: [{ batchType: "OFFLINE" }, { hasOffline: true }] }
+                  : { NOT: { batchType: "OFFLINE" } }),
+              },
+              orderBy: { scheduleAt: "desc" },
+            });
+          }
+
+          if (currentBatch) {
+            await prisma.registration.update({
+              where: { id: reg.id },
+              data: { batchId: currentBatch.id },
+            }).catch(() => {});
+          }
+        }
+
+        const offlineDate = currentBatch?.offlineScheduleAt
+          ? new Date(currentBatch.offlineScheduleAt)
+          : (currentBatch?.scheduleAt ? new Date(currentBatch.scheduleAt.getTime() + 2 * 86400000) : null);
 
         const scheduleStr = isOffline && offlineDate
           ? formatJadwal(offlineDate)
-          : (reg.batch ? formatJadwal(reg.batch.scheduleAt) : formatJadwal(reg.program.scheduleAt));
+          : (currentBatch ? formatJadwal(currentBatch.scheduleAt) : formatJadwal(reg.program.scheduleAt));
 
-        const zoomLinkVal = reg.batch ? (reg.batch.zoomLink || null) : reg.program.zoomLink;
-        const waGroupLinkVal = reg.batch ? (reg.batch.waGroupLink || null) : reg.program.waGroupLink;
-        const lmsLinkVal = reg.batch ? (reg.batch.recordingLink || null) : reg.program.lmsLink;
+        const zoomLinkVal = currentBatch ? (currentBatch.zoomLink || null) : reg.program.zoomLink;
+        const waGroupLinkVal = currentBatch ? (currentBatch.waGroupLink || null) : reg.program.waGroupLink;
+        const lmsLinkVal = currentBatch ? (currentBatch.recordingLink || null) : reg.program.lmsLink;
 
         if (reg.program.price > 0) {
           // program berbayar → kirim semua akses (grup, LMS, Zoom/Offline) + link post-test
@@ -144,7 +182,7 @@ export async function POST(req: Request) {
             lmsLink: lmsLinkVal,
             memberUrl,
             attendanceType: regAny.attendanceType,
-            venue: regAny.batch?.offlineVenue || "Coworking Space Kota Bekasi",
+            venue: currentBatch?.offlineVenue || "Coworking Space Kota Bekasi",
           })));
         } else {
           // webinar gratis → yang dibayar adalah paket sertifikat, kirim link post-test

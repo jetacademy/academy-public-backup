@@ -229,14 +229,18 @@ export async function POST(req: Request) {
       // Jika batchId disediakan, pastikan batch-nya sesuai dengan attendanceType
       if (targetBatchId) {
         targetBatch = await prisma.programBatch.findUnique({ where: { id: targetBatchId } });
-        // Jika batch yang dikirim tidak sesuai tipe (mis. batch online padahal pilih offline), cari ulang
+        // Jika batch yang dikirim tidak sesuai tipe (mis. batch online padahal pilih offline atau sebaliknya), cari ulang
         if (targetBatch && attendanceType === "OFFLINE" && (targetBatch as any).batchType !== "OFFLINE" && !(targetBatch as any).hasOffline) {
+          targetBatch = null;
+          targetBatchId = null;
+        } else if (targetBatch && attendanceType === "ONLINE" && (targetBatch as any).batchType === "OFFLINE") {
           targetBatch = null;
           targetBatchId = null;
         }
       }
 
       if (!targetBatchId || !targetBatch) {
+        // Cari batch mendatang yang sesuai
         targetBatch = await prisma.programBatch.findFirst({
           where: {
             programId: program.id,
@@ -244,10 +248,25 @@ export async function POST(req: Request) {
             scheduleAt: { gt: new Date() },
             ...(attendanceType === "OFFLINE"
               ? { OR: [{ batchType: "OFFLINE" }, { hasOffline: true }] }
-              : { batchType: "ONLINE" }) as any,
+              : { NOT: { batchType: "OFFLINE" } }),
           },
           orderBy: { scheduleAt: "asc" },
         });
+
+        // Fallback jika tidak ada batch mendatang: ambil batch aktif terbaru yang sesuai
+        if (!targetBatch) {
+          targetBatch = await prisma.programBatch.findFirst({
+            where: {
+              programId: program.id,
+              isActive: true,
+              ...(attendanceType === "OFFLINE"
+                ? { OR: [{ batchType: "OFFLINE" }, { hasOffline: true }] }
+                : { NOT: { batchType: "OFFLINE" } }),
+            },
+            orderBy: { scheduleAt: "desc" },
+          });
+        }
+
         targetBatchId = targetBatch?.id ?? null;
       }
 
@@ -575,19 +594,36 @@ export async function POST(req: Request) {
         prisma.registration.update({ where: { id: reg.id }, data: { status: "PAID" } }),
       ]);
       if (affiliateId) await recordAffiliateConversion(payment.id);
+
+      const devSelectedBatch = reg.batchId
+        ? await prisma.programBatch.findUnique({ where: { id: reg.batchId } })
+        : null;
+      const isDevOffline = reg.attendanceType === "OFFLINE";
+      const devOfflineDate = devSelectedBatch?.offlineScheduleAt
+        ? new Date(devSelectedBatch.offlineScheduleAt)
+        : (devSelectedBatch?.scheduleAt ? new Date(devSelectedBatch.scheduleAt.getTime() + 2 * 86400000) : null);
+      const devScheduleStr = isDevOffline && devOfflineDate
+        ? formatJadwal(devOfflineDate)
+        : (devSelectedBatch ? formatJadwal(devSelectedBatch.scheduleAt) : formatJadwal(program.scheduleAt));
+      const devZoomLink = devSelectedBatch ? (devSelectedBatch.zoomLink || null) : program.zoomLink;
+      const devWaGroupLink = devSelectedBatch ? (devSelectedBatch.waGroupLink || null) : program.waGroupLink;
+      const devLmsLink = devSelectedBatch ? (devSelectedBatch.recordingLink || null) : program.lmsLink;
+
       runAfterResponse("register:wa-akses", () => sendWa(whatsapp, msgAccess({
         name,
         programTitle: program.title,
-        schedule: formatJadwal(program.scheduleAt),
-        zoomLink: program.zoomLink,
-        waGroupLink: program.waGroupLink,
-        lmsLink: program.lmsLink,
+        schedule: devScheduleStr,
+        zoomLink: devZoomLink,
+        waGroupLink: devWaGroupLink,
+        lmsLink: devLmsLink,
         memberUrl: `${baseUrl}/member`,
+        attendanceType: reg.attendanceType,
+        venue: devSelectedBatch?.offlineVenue || selectedVenue || "Coworking Space Kota Bekasi",
       })));
       runAfterResponse("register:email-akses", () => sendEmail({
         to: email,
         subject: `Pembayaran Berhasil: Akses Pelatihan ${program.title}`,
-        html: getPaidEmailHtml(name, program.title, `${baseUrl}/member`, program.zoomLink, program.waGroupLink, program.lmsLink)
+        html: getPaidEmailHtml(name, program.title, `${baseUrl}/member`, devZoomLink, devWaGroupLink, devLmsLink)
       }));
 
       // Buat akun & registrasi lunas untuk setiap peserta tambahan di mode dev
@@ -640,17 +676,19 @@ export async function POST(req: Request) {
           runAfterResponse("register:wa-akses-peserta-tambahan", () => sendWa(p.whatsapp, msgAccess({
             name: p.name,
             programTitle: program.title,
-            schedule: formatJadwal(program.scheduleAt),
-            zoomLink: program.zoomLink,
-            waGroupLink: program.waGroupLink,
-            lmsLink: program.lmsLink,
+            schedule: devScheduleStr,
+            zoomLink: devZoomLink,
+            waGroupLink: devWaGroupLink,
+            lmsLink: devLmsLink,
             memberUrl: `${baseUrl}/member`,
+            attendanceType: reg.attendanceType,
+            venue: devSelectedBatch?.offlineVenue || selectedVenue || "Coworking Space Kota Bekasi",
           })));
 
           runAfterResponse("register:email-akses-peserta-tambahan", () => sendEmail({
             to: p.email,
             subject: `Pembayaran Berhasil: Akses Pelatihan ${program.title}`,
-            html: getPaidEmailHtml(p.name, program.title, `${baseUrl}/member`, program.zoomLink, program.waGroupLink, program.lmsLink),
+            html: getPaidEmailHtml(p.name, program.title, `${baseUrl}/member`, devZoomLink, devWaGroupLink, devLmsLink),
           }));
         } catch (err) {
           console.error("Gagal memproses peserta tambahan dev:", err);
