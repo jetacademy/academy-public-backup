@@ -139,6 +139,16 @@ const FITS: { icon: IconName; t: string; d: string }[] = [
 ];
 
 /* ---------------- HERO ---------------- */
+/* CTA kecil berulang di sela section — semua mengarah ke satu tujuan: #harga. */
+function InlineCta({ text, offer }: { text: string; offer: ZhcOffer }) {
+  return (
+    <div className="zhc-inline-cta">
+      <span>{text}</span>
+      <a href="#harga" className="btn btn-purple">Daftar — {rupiah(Math.min(offer.onlinePrice, offer.offlinePrice))} <Icon name="arrowRight" size={16} /></a>
+    </div>
+  );
+}
+
 export function ZeroHumanHero({ offer, cover }: { offer: ZhcOffer; cover?: { src: string; alt: string } | null }) {
   const startPrice = Math.min(offer.onlinePrice, offer.offlinePrice);
   return (
@@ -154,8 +164,8 @@ export function ZeroHumanHero({ offer, cover }: { offer: ZhcOffer; cover?: { src
             <p className="prg-hero-desc zhc-hero-desc">
               Bayangkan AI yang <strong>membuat feed IG sampai mempostingnya, riset kompetitor, menganalisis iklan, mencari prospek, hingga menyiapkan invoice.</strong> Bukan sekadar menjawab chat — tapi mengerjakan tugas bisnis nyata.
             </p>
-            <div className="zhc-hero-actions">
-              <a href="#harga" className="btn btn-lime">Pilih Tiket Workshop <Icon name="arrowUpRight" size={18} /></a>
+            <div className="zhc-hero-actions" data-sticky-hide>
+              <a href="#harga" className="btn btn-lime">Daftar Workshop — Mulai {rupiah(startPrice)} <Icon name="arrowRight" size={18} /></a>
               <a href="#demo" className="btn zhc-btn-ghost"><Icon name="play" size={16} /> Lihat Demo Nyatanya</a>
             </div>
             <div className="zhc-hero-meta">
@@ -228,6 +238,7 @@ export default function ZeroHumanLandingSections({ offer }: { offer: ZhcOffer })
             <span className="kicker zhc-kicker-dark">Bukan hanya janji</span>
             <h2>Lihat bagaimana <span className="zhc-accent">AI bekerja.</span></h2>
             <p className="lead">Saksikan konsep operasional agent dan virtual office Jetschool — enam AI Agent berkoordinasi mengerjakan operasional bisnis nyata.</p>
+            <p className="zhc-swipe-hint zhc-swipe-hint-dark">Geser untuk video berikutnya →</p>
             <div className="zhc-video-grid">
               <div className="zhc-video-card">
                 <div className="zhc-video-frame">
@@ -301,6 +312,7 @@ export default function ZeroHumanLandingSections({ offer }: { offer: ZhcOffer })
             <h2>Kenalan dengan <span className="hero-h1-accent">6 karyawan AI</span> Anda.</h2>
             <p className="lead">Setiap agent memiliki spesialisasi dan SOP sendiri. Anda memegang kemudi strategis, AI mengeksekusi tugasnya.</p>
           </div>
+          <p className="zhc-swipe-hint">Geser untuk lihat ke-6 agent →</p>
           <div className="zhc-agent-grid">
             {AGENTS.map((a, i) => (
               <article key={a.title} className="zhc-agent-card">
@@ -319,15 +331,7 @@ export default function ZeroHumanLandingSections({ offer }: { offer: ZhcOffer })
             ))}
           </div>
 
-          {/* Baris ringkas scale peran */}
-          <div className="zhc-more-roles-box">
-            <span className="zhc-more-roles-label">+ Bisa diperluas peran lain:</span>
-            <div className="zhc-more-roles-list">
-              {MORE_ROLES.map((r) => (
-                <span key={r}>{r}</span>
-              ))}
-            </div>
-          </div>
+          <InlineCta offer={offer} text="Siap punya 6 karyawan AI ini? Kursi workshop terbatas." />
           <p className="zhc-note center">*Integrasi aplikasi menggunakan akun dan izin resmi masing-masing platform.</p>
         </div>
       </section>
@@ -374,25 +378,12 @@ export default function ZeroHumanLandingSections({ offer }: { offer: ZhcOffer })
             <h2>Semua agent terhubung ke <span className="hero-h1-accent">aplikasi yang sudah Anda pakai.</span></h2>
             <p className="lead">WhatsApp, Instagram, Meta Ads, Google Workspace, hingga marketplace — berjalan selaras tanpa perlu pindah ekosistem.</p>
           </div>
-          <div className="zhc-tool-groups">
-            {TOOL_GROUPS.map((g) => (
-              <div key={g.title} className="zhc-tool-group">
-                <div className="zhc-tool-head">
-                  <span className="dot-btn dot-p"><Icon name={g.icon} size={17} /></span>
-                  <div>
-                    <h3>{g.title}</h3>
-                    <p>{g.desc}</p>
-                  </div>
-                </div>
-                <div className="zhc-tool-grid">
-                  {g.tools.map((t) => (
-                    <div key={t.name} className="zhc-tool">
-                      <span className="zhc-tool-logo">{t.slug ? <BrandLogo slug={t.slug} /> : <Icon name={t.icon ?? "settings"} size={20} />}</span>
-                      <span>{t.name}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+          <div className="zhc-logo-row">
+            {TOOL_GROUPS.flatMap((g) => g.tools).map((t) => (
+              <span key={t.name} className="zhc-logo-chip">
+                {t.slug ? <BrandLogo slug={t.slug} /> : <Icon name={t.icon ?? "settings"} size={16} />}
+                {t.name}
+              </span>
             ))}
           </div>
         </div>
@@ -421,6 +412,7 @@ export default function ZeroHumanLandingSections({ offer }: { offer: ZhcOffer })
             <Icon name="alert-triangle" size={18} />
             <span><strong>Target praktik:</strong> Peserta memahami konfigurasi 6 peran AI dan menjajal alur kerjanya langsung pada perangkat masing-masing. Integrasi platform eksternal diajarkan langkah demi langkah.</span>
           </div>
+          <InlineCta offer={offer} text="3 jam praktik, pulang bawa sistem AI sendiri." />
         </div>
       </section>
 
@@ -445,7 +437,7 @@ export default function ZeroHumanLandingSections({ offer }: { offer: ZhcOffer })
       </section>
 
       {/* 8. Pilihan Kelas & Investasi */}
-      <section className="section zhc-sec" id="harga">
+      <section className="section zhc-sec" id="harga" data-sticky-hide>
         <div className="container">
           <div className="section-head center">
             <span className="kicker o">Langkah 1 · Pilih tiket</span>

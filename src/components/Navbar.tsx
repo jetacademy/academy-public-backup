@@ -9,10 +9,14 @@ import { useState, useEffect } from "react";
  * - full    : beranda — 2 tautan + 1 CTA
  * - minimal : halaman iklan — hanya logo + 1 CTA (fokus closing)
  */
-export default function Navbar({ minimal = false, ctaHref = "/program", ctaLabel = "Lihat Program" }: {
+export default function Navbar({ minimal = false, ctaHref = "/program", ctaLabel = "Lihat Program", ctaLabelMobile = "Program", hideLogin = false }: {
   minimal?: boolean;
   ctaHref?: string;
   ctaLabel?: string;
+  /** Label tombol CTA di layar kecil (default "Program"). */
+  ctaLabelMobile?: string;
+  /** Sembunyikan tombol "Masuk" untuk tamu — dipakai di landing iklan agar fokus ke satu CTA. */
+  hideLogin?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   // jsa_member_ui adalah cookie pendamping non-httpOnly.
@@ -64,7 +68,7 @@ export default function Navbar({ minimal = false, ctaHref = "/program", ctaLabel
               </svg>
               <span className="nav-user-label">LMS</span>
             </Link>
-          ) : (
+          ) : hideLogin ? null : (
             <Link href="/member/login" className="btn btn-line btn-sm" style={{ fontSize: ".85rem" }}>
               Masuk
             </Link>
@@ -72,7 +76,7 @@ export default function Navbar({ minimal = false, ctaHref = "/program", ctaLabel
 
           <Link href={ctaHref} className="btn btn-purple">
             <span className="btn-text-desktop">{ctaLabel}</span>
-            <span className="btn-text-mobile">Program</span>
+            <span className="btn-text-mobile">{ctaLabelMobile}</span>
           </Link>
           {!minimal && (
             <button className="nav-burger" aria-label="Buka menu" onClick={() => setOpen(!open)}>☰</button>

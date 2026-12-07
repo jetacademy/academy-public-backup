@@ -1450,6 +1450,8 @@
 .sticky-cta b { font-size: .98rem; letter-spacing: -.01em; }
 .sticky-cta small { display: block; font-size: .7rem; color: rgba(255, 255, 255, .6); font-weight: 600; }
 .sticky-cta .btn { padding: .75em 1.5em; font-size: .84rem; white-space: normal; line-height: 1.1; }
+.sticky-cta { transition: transform .25s ease, opacity .25s ease; }
+.sticky-cta.is-hidden { transform: translateY(140%); opacity: 0; pointer-events: none; }
 .sticky-spacer { display: none; }
 @media (max-width: 820px) {
   .sticky-cta { display: flex; }

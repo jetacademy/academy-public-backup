@@ -11,6 +11,7 @@ import OfferTimer from "@/components/OfferTimer";
 import Testimonials from "@/components/Testimonials";
 import Icon from "@/components/Icon";
 import ProgramContentBlocks from "@/components/ProgramContentBlocks";
+import StickyCtaAutoHide from "@/components/StickyCtaAutoHide";
 import VibesLandingSections from "@/components/VibesLandingSections";
 import ZeroHumanLandingSections, { ZeroHumanHero, type ZhcOffer } from "@/components/ZeroHumanLandingSections";
 import { getProgramBySlug } from "@/lib/programs";
@@ -407,7 +408,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
       {/* Navigasi minimal: logo + satu tombol. */}
       {/* CTA statis (shell di-cache) — anggota yang sudah terdaftar akan diarahkan
           ke dashboard oleh RegisterForm sendiri setelah scroll ke #daftar. */}
-      <Navbar minimal ctaHref="#daftar" ctaLabel={ebCtaNavLabel} />
+      <Navbar minimal ctaHref="#daftar" ctaLabel={ebCtaNavLabel} ctaLabelMobile={ebCtaNavLabel} hideLogin={isZeroHuman} />
 
       {/* ===== HERO ===== */}
       {isZeroHuman ? <ZeroHumanHero offer={zhcOffer} cover={program.imageUrl ? { src: program.imageUrl, alt: program.title } : null} /> : (
@@ -765,14 +766,14 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
             </div>
           </div>
         </section>
-      ) : isVibesCoding || isZeroHuman ? (
+      ) : isZeroHuman ? null : isVibesCoding ? (
         <section className="section" id="kenapa-pilih" style={{ paddingBottom: 0 }} />
       ) : (
         <Testimonials limit={3} />
       )}
 
       {/* ===== FORM DAFTAR ===== */}
-      <section className="section" id="daftar" style={{ paddingTop: "3rem", paddingBottom: "5rem", background: "rgba(241, 242, 246, 0.5)" }}>
+      <section className={isZeroHuman ? "section zhc-daftar" : "section"} id="daftar" data-sticky-hide style={{ paddingTop: "3rem", paddingBottom: "5rem", background: "rgba(241, 242, 246, 0.5)" }}>
         <div className="container">
           {isZeroHuman ? (
             <div>
@@ -947,6 +948,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
         <div><b>{priceLabel}</b><small>{displayHari}, {formatJam(displayScheduleAt)}</small></div>
         <a href="#daftar" className="btn btn-lime">{isFree ? "Daftar Gratis" : "Daftar"}</a>
       </div>
+      <StickyCtaAutoHide />
 
       <WaFloat text={`Halo, saya ingin bertanya mengenai program ${program.title}`} />
     </>
