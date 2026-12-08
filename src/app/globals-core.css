@@ -91,6 +91,9 @@ body:has(.adm-scope)::before, body:has(.adm-scope)::after { content: none; }
 /* LMS member juga tidak pakai blob — latar solid agar konten belajar fokus */
 body:has(.lms-scope)::before, body:has(.lms-scope)::after { content: none; }
 
+/* Dokumen invoice formal juga bebas blob dekoratif */
+body:has(.inv-scope)::before, body:has(.inv-scope)::after { content: none; }
+
 .container { width: min(1120px, 94%); margin-inline: auto; }
 
 /* ---------- Tipografi: besar, tebal, rapat ---------- */
