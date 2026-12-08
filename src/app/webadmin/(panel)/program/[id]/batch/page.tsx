@@ -29,7 +29,14 @@ export default async function AdminBatch({
   const batches = await prisma.programBatch.findMany({
     where: { programId: id },
     orderBy: { scheduleAt: "desc" },
-    include: { _count: { select: { registrations: true } } },
+    include: {
+      _count: { select: { registrations: true } },
+      inhouseInvoices: {
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        select: { id: true, invoiceNumber: true, status: true, totalAmount: true, participantCount: true },
+      },
+    },
   });
 
   const serializedBatches: SerializedBatch[] = batches.map((b) => ({
@@ -55,6 +62,10 @@ export default async function AdminBatch({
     zoomLink: b.zoomLink,
     waGroupLink: b.waGroupLink,
     recordingLink: b.recordingLink,
+    inhouseCompany: b.inhouseCompany,
+    inhouseQuota: b.inhouseQuota,
+    inhouseInviteToken: b.inhouseInviteToken,
+    latestInhouseInvoice: b.inhouseInvoices[0] ?? null,
     createdAt: b.createdAt.toISOString(),
     _count: {
       registrations: b._count.registrations,

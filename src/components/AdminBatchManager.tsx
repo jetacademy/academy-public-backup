@@ -38,6 +38,16 @@ export type SerializedBatch = {
   zoomLink: string | null;
   waGroupLink: string | null;
   recordingLink: string | null;
+  inhouseCompany?: string | null;
+  inhouseQuota?: number | null;
+  inhouseInviteToken?: string | null;
+  latestInhouseInvoice?: {
+    id: string;
+    invoiceNumber: string;
+    status: string;
+    totalAmount: number;
+    participantCount: number;
+  } | null;
   createdAt: string;
   _count: {
     registrations: number;
@@ -71,7 +81,8 @@ export default function AdminBatchManager({
 }) {
   // State UI
   const [showAddForm, setShowAddForm] = useState(false);
-  const [addFormat, setAddFormat] = useState<"ONLINE" | "OFFLINE">("ONLINE");
+  const [addFormat, setAddFormat] = useState<"ONLINE" | "OFFLINE" | "INHOUSE">("ONLINE");
+  const [inhouseDelivery, setInhouseDelivery] = useState<"OFFLINE" | "ONLINE">("OFFLINE");
   const [editBatch, setEditBatch] = useState<SerializedBatch | null>(null);
 
   // Search & Filter State
@@ -102,20 +113,23 @@ export default function AdminBatchManager({
       const bDate = new Date(b.scheduleAt);
       const isPast = bDate < now;
       const isOffline = b.batchType === "OFFLINE";
+      const isInhouse = b.batchType === "INHOUSE";
 
       // Search term
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const nameMatch = (b.name || "").toLowerCase().includes(q);
-        const formatMatch = isOffline ? "offline".includes(q) : "online".includes(q);
+        const companyMatch = (b.inhouseCompany || "").toLowerCase().includes(q);
+        const formatMatch = isInhouse ? "inhouse".includes(q) || "in-house".includes(q) : isOffline ? "offline".includes(q) : "online".includes(q);
         const venueMatch = (b.offlineVenue || "").toLowerCase().includes(q);
         const linkMatch = (b.zoomLink || "").toLowerCase().includes(q) || (b.waGroupLink || "").toLowerCase().includes(q);
-        if (!nameMatch && !formatMatch && !venueMatch && !linkMatch) return false;
+        if (!nameMatch && !companyMatch && !formatMatch && !venueMatch && !linkMatch) return false;
       }
 
       // Format filter
-      if (formatFilter === "ONLINE" && isOffline) return false;
+      if (formatFilter === "ONLINE" && (isOffline || isInhouse)) return false;
       if (formatFilter === "OFFLINE" && !isOffline) return false;
+      if (formatFilter === "INHOUSE" && !isInhouse) return false;
 
       // Status filter
       if (statusFilter === "ACTIVE" && !b.isActive) return false;
@@ -212,6 +226,7 @@ export default function AdminBatchManager({
       )}
       {alerts.e === "lengkapi" && <div className="adm-alert err">Tanggal jadwal wajib diisi.</div>}
       {alerts.e === "tanggal" && <div className="adm-alert err">Format tanggal tidak valid.</div>}
+      {alerts.e === "company" && <div className="adm-alert err">Nama perusahaan / klien wajib diisi untuk batch In-House.</div>}
       {alerts.e === "no_certs_to_send" && <div className="adm-alert warn">Tidak ada sertifikat yang perlu dikirim untuk batch ini.</div>}
 
       {/* Delivery Report Box */}
@@ -604,10 +619,153 @@ export default function AdminBatchManager({
                   />
                   🏢 Offline (Tatap Muka di Lokasi / Bekasi)
                 </label>
+
+                <label
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "0.6rem",
+                    padding: "0.65rem 1.1rem",
+                    borderRadius: "var(--r-sm)",
+                    border: addFormat === "INHOUSE" ? "2px solid #0d9488" : "1px solid var(--border)",
+                    background: addFormat === "INHOUSE" ? "rgba(13, 148, 136, 0.1)" : "var(--white)",
+                    cursor: "pointer",
+                    fontWeight: 700,
+                    fontSize: "0.88rem",
+                    transition: "all 0.15s ease",
+                  }}
+                >
+                  <input
+                    type="radio"
+                    name="batchType"
+                    value="INHOUSE"
+                    checked={addFormat === "INHOUSE"}
+                    onChange={() => setAddFormat("INHOUSE")}
+                  />
+                  🏛️ In-House (Privat Perusahaan · Admin Only)
+                </label>
               </div>
+              {addFormat === "INHOUSE" && (
+                <div style={{ marginTop: "0.75rem", padding: "0.75rem 1rem", background: "#f0fdfa", border: "1px solid #99f6e4", borderRadius: "var(--r-sm)", fontSize: "0.82rem", color: "#115e59" }}>
+                  Batch In-House <strong>tidak tampil di halaman publik</strong>. Setelah disimpan, Anda akan langsung diarahkan ke panel <strong>Invoice Xendit &amp; QR Join Peserta</strong> untuk klien ini.
+                </div>
+              )}
             </div>
 
             {/* Form Fields Grid */}
+            {addFormat === "INHOUSE" ? (
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+                  gap: "1.2rem",
+                  marginBottom: "1.4rem",
+                }}
+              >
+                <div className="field">
+                  <label style={{ fontSize: "0.82rem", fontWeight: 700 }}>Nama Perusahaan / Instansi Klien *</label>
+                  <input
+                    name="inhouseCompany"
+                    required
+                    placeholder="mis. PT Maju Bersama Indonesia"
+                    style={{ width: "100%", padding: "0.65rem 0.8rem", borderRadius: "var(--r-sm)", border: "1px solid var(--border)" }}
+                  />
+                </div>
+
+                <div className="field">
+                  <label style={{ fontSize: "0.82rem", fontWeight: 700 }}>Label / Nama Batch</label>
+                  <input
+                    name="name"
+                    placeholder="Opsional, default: In-House: [Nama Perusahaan]"
+                    style={{ width: "100%", padding: "0.65rem 0.8rem", borderRadius: "var(--r-sm)", border: "1px solid var(--border)" }}
+                  />
+                </div>
+
+                <div className="field">
+                  <label style={{ fontSize: "0.82rem", fontWeight: 700 }}>Tanggal &amp; Waktu Pelaksanaan (WIB) *</label>
+                  <input
+                    type="datetime-local"
+                    name="scheduleAt"
+                    required
+                    style={{ width: "100%", padding: "0.65rem 0.8rem", borderRadius: "var(--r-sm)", border: "1px solid var(--border)" }}
+                  />
+                </div>
+
+                <div className="field">
+                  <label style={{ fontSize: "0.82rem", fontWeight: 700 }}>Kuota Jumlah Peserta (Orang) *</label>
+                  <input
+                    name="inhouseQuota"
+                    type="number"
+                    min={1}
+                    defaultValue={20}
+                    required
+                    style={{ width: "100%", padding: "0.65rem 0.8rem", borderRadius: "var(--r-sm)", border: "1px solid var(--border)" }}
+                  />
+                  <span className="adm-note">Batas maksimal karyawan yang bisa join lewat QR/Link.</span>
+                </div>
+
+                <div className="field">
+                  <label style={{ fontSize: "0.82rem", fontWeight: 700 }}>Nama PIC Perusahaan</label>
+                  <input
+                    name="inhousePicName"
+                    placeholder="mis. Budi Santoso (HRD)"
+                    style={{ width: "100%", padding: "0.65rem 0.8rem", borderRadius: "var(--r-sm)", border: "1px solid var(--border)" }}
+                  />
+                </div>
+
+                <div className="field">
+                  <label style={{ fontSize: "0.82rem", fontWeight: 700 }}>Email PIC (untuk Invoice)</label>
+                  <input
+                    name="inhousePicEmail"
+                    type="email"
+                    placeholder="hrd@perusahaan.co.id"
+                    style={{ width: "100%", padding: "0.65rem 0.8rem", borderRadius: "var(--r-sm)", border: "1px solid var(--border)" }}
+                  />
+                </div>
+
+                <div className="field">
+                  <label style={{ fontSize: "0.82rem", fontWeight: 700 }}>WhatsApp PIC</label>
+                  <input
+                    name="inhousePicWa"
+                    placeholder="0812xxxxxxxx"
+                    style={{ width: "100%", padding: "0.65rem 0.8rem", borderRadius: "var(--r-sm)", border: "1px solid var(--border)" }}
+                  />
+                </div>
+
+                <div className="field">
+                  <label style={{ fontSize: "0.82rem", fontWeight: 700 }}>Pelaksanaan</label>
+                  <select
+                    name="inhouseDelivery"
+                    value={inhouseDelivery}
+                    onChange={(e) => setInhouseDelivery(e.target.value as "OFFLINE" | "ONLINE")}
+                    style={{ width: "100%", padding: "0.65rem 0.8rem", borderRadius: "var(--r-sm)", border: "1px solid var(--border)", background: "var(--white)" }}
+                  >
+                    <option value="OFFLINE">Tatap Muka (Offline di Kantor Klien / Venue)</option>
+                    <option value="ONLINE">Online (Private Zoom / Meet)</option>
+                  </select>
+                </div>
+
+                {inhouseDelivery === "OFFLINE" ? (
+                  <div className="field" style={{ gridColumn: "1 / -1" }}>
+                    <label style={{ fontSize: "0.82rem", fontWeight: 700 }}>Lokasi / Alamat Kantor Klien</label>
+                    <input
+                      name="offlineVenue"
+                      placeholder="mis. Kantor Pusat PT Maju Bersama, Jakarta Selatan"
+                      style={{ width: "100%", padding: "0.65rem 0.8rem", borderRadius: "var(--r-sm)", border: "1px solid var(--border)" }}
+                    />
+                  </div>
+                ) : (
+                  <div className="field" style={{ gridColumn: "1 / -1" }}>
+                    <label style={{ fontSize: "0.82rem", fontWeight: 700 }}>Link Zoom Private (Opsional)</label>
+                    <input
+                      name="zoomLink"
+                      placeholder="https://zoom.us/j/... (bisa diisi nanti)"
+                      style={{ width: "100%", padding: "0.65rem 0.8rem", borderRadius: "var(--r-sm)", border: "1px solid var(--border)" }}
+                    />
+                  </div>
+                )}
+              </div>
+            ) : (
             <div
               style={{
                 display: "grid",
@@ -705,6 +863,7 @@ export default function AdminBatchManager({
                 </div>
               )}
             </div>
+            )}
 
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.8rem", borderTop: "1px solid var(--border)", paddingTop: "1rem" }}>
               <button
@@ -720,7 +879,7 @@ export default function AdminBatchManager({
                 className="btn btn-purple"
                 style={{ padding: "0.6rem 1.4rem", fontWeight: 700 }}
               >
-                Simpan &amp; Terbitkan Batch
+                {addFormat === "INHOUSE" ? "Buat Batch In-House & Lanjut ke Invoice →" : "Simpan & Terbitkan Batch"}
               </button>
             </div>
           </form>
@@ -820,6 +979,7 @@ export default function AdminBatchManager({
             <option value="ALL">Semua Format</option>
             <option value="ONLINE">💻 Online (Zoom)</option>
             <option value="OFFLINE">🏢 Offline (Bekasi)</option>
+            <option value="INHOUSE">🏛️ In-House (Privat)</option>
           </select>
 
           {/* Filter Status */}
@@ -1010,6 +1170,7 @@ export default function AdminBatchManager({
               const bDate = new Date(b.scheduleAt);
               const past = bDate < now;
               const isOffline = b.batchType === "OFFLINE";
+              const isInhouse = b.batchType === "INHOUSE";
               const currentNormalPrice = (isOffline ? b.priceOffline : b.priceOnline) ?? (isOffline ? 1400000 : 490000);
               const currentEbPrice = (isOffline ? b.priceOfflineEb : b.priceOnlineEb) ?? (isOffline ? 750000 : 225000);
               const currentEbQuota = (isOffline ? b.quotaOfflineEb : b.quotaOnlineEb) ?? (isOffline ? 10 : 20);
@@ -1023,16 +1184,21 @@ export default function AdminBatchManager({
                         className="badge"
                         style={{
                           fontWeight: 800,
-                          background: isOffline ? "rgba(225, 112, 85, 0.15)" : "var(--purple-soft)",
-                          color: isOffline ? "#d63031" : "var(--purple-deep)",
+                          background: isInhouse ? "rgba(13, 148, 136, 0.14)" : isOffline ? "rgba(225, 112, 85, 0.15)" : "var(--purple-soft)",
+                          color: isInhouse ? "#0f766e" : isOffline ? "#d63031" : "var(--purple-deep)",
                         }}
                       >
-                        {isOffline ? "🏢 Offline Bekasi" : "💻 Online (Zoom)"}
+                        {isInhouse ? "🏛️ In-House Privat" : isOffline ? "🏢 Offline Bekasi" : "💻 Online (Zoom)"}
                       </span>
                       <strong style={{ fontSize: "0.95rem", color: "var(--ink)" }}>
-                        {b.name || (isOffline ? "Batch Offline" : "Batch Online")}
+                        {b.name || (isInhouse ? `In-House: ${b.inhouseCompany || "Perusahaan"}` : isOffline ? "Batch Offline" : "Batch Online")}
                       </strong>
-                      {isOffline && b.offlineVenue && (
+                      {isInhouse && b.inhouseCompany && (
+                        <div style={{ fontSize: "0.76rem", color: "#0f766e", fontWeight: 700 }}>
+                          🏢 {b.inhouseCompany}
+                        </div>
+                      )}
+                      {(isOffline || isInhouse) && b.offlineVenue && (
                         <div style={{ fontSize: "0.75rem", color: "var(--ink-soft)" }}>
                           📍 {b.offlineVenue}
                         </div>
@@ -1071,18 +1237,48 @@ export default function AdminBatchManager({
 
                   {/* Harga & Kuota */}
                   <td data-label="Harga &amp; Kuota" className="c-mid">
-                    <div style={{ fontSize: "0.8rem", display: "flex", flexDirection: "column", gap: "0.25rem" }}>
-                      <div>
-                        <span className="muted">Normal:</span> <strong>Rp {currentNormalPrice.toLocaleString("id-ID")}</strong>
+                    {isInhouse ? (
+                      <div style={{ fontSize: "0.8rem", display: "flex", flexDirection: "column", gap: "0.25rem" }}>
+                        {b.latestInhouseInvoice ? (
+                          <>
+                            <div>
+                              <span className="muted">Invoice:</span>{" "}
+                              <strong>Rp {b.latestInhouseInvoice.totalAmount.toLocaleString("id-ID")}</strong>
+                            </div>
+                            <div>
+                              <span
+                                className={`badge ${b.latestInhouseInvoice.status === "PAID" ? "g" : b.latestInhouseInvoice.status === "PENDING" ? "y" : "dim"}`}
+                                style={{ fontSize: "0.65rem" }}
+                              >
+                                {b.latestInhouseInvoice.status === "PAID"
+                                  ? "✓ Lunas"
+                                  : b.latestInhouseInvoice.status === "PENDING"
+                                  ? "⏳ Menunggu Bayar"
+                                  : b.latestInhouseInvoice.status}
+                              </span>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="muted">Belum ada invoice</div>
+                        )}
+                        <div className="muted" style={{ fontSize: "0.75rem" }}>
+                          Kuota: {b._count.registrations} / {b.inhouseQuota ?? b.seatsLeft ?? 20} org
+                        </div>
                       </div>
-                      <div>
-                        <span className="muted">Early Bird:</span>{" "}
-                        <strong style={{ color: "#00b894" }}>Rp {currentEbPrice.toLocaleString("id-ID")}</strong>
+                    ) : (
+                      <div style={{ fontSize: "0.8rem", display: "flex", flexDirection: "column", gap: "0.25rem" }}>
+                        <div>
+                          <span className="muted">Normal:</span> <strong>Rp {currentNormalPrice.toLocaleString("id-ID")}</strong>
+                        </div>
+                        <div>
+                          <span className="muted">Early Bird:</span>{" "}
+                          <strong style={{ color: "#00b894" }}>Rp {currentEbPrice.toLocaleString("id-ID")}</strong>
+                        </div>
+                        <div className="muted" style={{ fontSize: "0.75rem" }}>
+                          Kuota EB: {currentEbQuota} org {isOffline ? `| Ruang: ${b.seatsLeft ?? 20} kursi` : ""}
+                        </div>
                       </div>
-                      <div className="muted" style={{ fontSize: "0.75rem" }}>
-                        Kuota EB: {currentEbQuota} org {isOffline ? `| Ruang: ${b.seatsLeft ?? 20} kursi` : ""}
-                      </div>
-                    </div>
+                    )}
                   </td>
 
                   {/* Pendaftar */}
@@ -1164,6 +1360,23 @@ export default function AdminBatchManager({
                   {/* Aksi */}
                   <td data-label="Aksi" style={{ textAlign: "right" }}>
                     <div style={{ display: "flex", gap: "0.4rem", justifyContent: "flex-end", flexWrap: "wrap" }}>
+                      {isInhouse && (
+                        <Link
+                          href={`/webadmin/program/${program.id}/batch/${b.id}/inhouse`}
+                          className="btn btn-sm"
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "0.3rem",
+                            fontWeight: 800,
+                            background: "#0d9488",
+                            color: "#fff",
+                            border: "none",
+                          }}
+                        >
+                          🧾 Invoice &amp; QR
+                        </Link>
+                      )}
                       {/* Tombol Edit Modal */}
                       <button
                         type="button"

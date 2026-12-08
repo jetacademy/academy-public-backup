@@ -337,3 +337,85 @@ export function msgCertificate(name: string, certNumber: string, certUrl: string
     `Tim Jetschool Academy`,
   ].join("\n");
 }
+
+// ---------- Template pesan — In-House Training (Corporate) ----------
+
+export function msgInhouseInvoice(params: {
+  picName: string;
+  companyName: string;
+  invoiceNumber: string;
+  programTitle: string;
+  participantCount: number;
+  totalFormatted: string;
+  dueDateFormatted: string;
+  invoicePageUrl: string;
+  xenditUrl?: string | null;
+}) {
+  return [
+    `Halo Bapak/Ibu ${params.picName},`,
+    ``,
+    `Berikut kami kirimkan invoice resmi untuk program *In-House Training* bagi *${params.companyName}*:`,
+    ``,
+    `No. Invoice: *${params.invoiceNumber}*`,
+    `Program: ${params.programTitle}`,
+    `Kuota Peserta: ${params.participantCount} orang`,
+    `Total Tagihan: *${params.totalFormatted}*`,
+    `Jatuh Tempo: ${params.dueDateFormatted}`,
+    ``,
+    `Lihat & cetak dokumen invoice resmi:`,
+    params.invoicePageUrl,
+    params.xenditUrl ? `\nTautan pembayaran langsung (VA Bank / QRIS / Kartu):\n${params.xenditUrl}` : null,
+    ``,
+    `Terima kasih atas kepercayaan ${params.companyName} kepada Jetschool Academy.`,
+    ``,
+    `Salam,`,
+    `Tim Jetschool Academy`,
+  ].filter((l) => l !== null).join("\n");
+}
+
+export function msgInhousePaid(params: {
+  picName: string;
+  companyName: string;
+  invoiceNumber: string;
+  programTitle: string;
+  totalFormatted: string;
+  joinUrl?: string | null;
+  invoicePageUrl: string;
+}) {
+  return [
+    `Halo Bapak/Ibu ${params.picName},`,
+    ``,
+    `Terima kasih. Pembayaran invoice *${params.invoiceNumber}* sebesar *${params.totalFormatted}* untuk In-House Training *${params.programTitle}* (${params.companyName}) telah kami terima dan dinyatakan *LUNAS*.`,
+    ``,
+    `Bukti invoice lunas:`,
+    params.invoicePageUrl,
+    params.joinUrl ? `\nTautan pendaftaran peserta untuk dibagikan ke tim Anda:\n${params.joinUrl}` : null,
+    ``,
+    `Salam,`,
+    `Tim Jetschool Academy`,
+  ].filter((l) => l !== null).join("\n");
+}
+
+export function msgInhouseParticipantWelcome(params: {
+  name: string;
+  companyName: string;
+  programTitle: string;
+  schedule: string;
+  venue?: string | null;
+  memberUrl: string;
+}) {
+  return [
+    `Halo ${params.name},`,
+    ``,
+    `Selamat bergabung di program In-House Training *${params.programTitle}* bersama *${params.companyName}*.`,
+    ``,
+    `Jadwal Pelatihan: ${params.schedule}`,
+    params.venue ? `Lokasi: ${params.venue}` : null,
+    ``,
+    `Silakan masuk ke dashboard belajar Anda untuk mengakses materi, link grup/Zoom, serta e-sertifikat setelah pelatihan selesai:`,
+    params.memberUrl,
+    ``,
+    `Salam,`,
+    `Tim Jetschool Academy`,
+  ].filter((l) => l !== null).join("\n");
+}

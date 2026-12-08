@@ -407,3 +407,138 @@ export function getPaymentReminderEmailHtml(params: {
   `;
 }
 
+export function getInhouseInvoiceEmailHtml(params: {
+  picName: string;
+  companyName: string;
+  invoiceNumber: string;
+  programTitle: string;
+  schedule: string;
+  participantCount: number;
+  totalAmount: number;
+  dueDate: string;
+  invoicePageUrl: string;
+  xenditUrl?: string | null;
+}) {
+  const safePic = escapeHtml(params.picName);
+  const safeCompany = escapeHtml(params.companyName);
+  const safeInv = escapeHtml(params.invoiceNumber);
+  const safeTitle = escapeHtml(params.programTitle);
+  const safeSchedule = escapeHtml(params.schedule);
+  const safeDue = escapeHtml(params.dueDate);
+  const totalFormatted = new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(params.totalAmount);
+
+  return `
+    <div style="font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 620px; margin: 0 auto; padding: 28px; border: 1px solid #e2e8f0; border-radius: 12px; color: #1e293b; background: #ffffff;">
+      <div style="border-bottom: 2px solid #232176; padding-bottom: 14px; margin-bottom: 20px;">
+        <span style="display: inline-block; background: #ede9fe; color: #4c1d95; font-size: 0.72rem; font-weight: 800; padding: 4px 12px; border-radius: 99px; letter-spacing: 0.06em;">
+          INVOICE RESMI · IN-HOUSE TRAINING
+        </span>
+        <h2 style="color: #232176; margin: 10px 0 2px; font-size: 1.35rem;">${safeInv}</h2>
+        <p style="margin: 0; font-size: 0.85rem; color: #64748b;">Ditujukan kepada: <strong>${safeCompany}</strong></p>
+      </div>
+
+      <p style="font-size: 0.95rem; line-height: 1.6;">
+        Yth. Bapak/Ibu <strong>${safePic}</strong>,
+      </p>
+      <p style="font-size: 0.95rem; line-height: 1.6; color: #334155;">
+        Terima kasih atas kepercayaan <strong>${safeCompany}</strong> kepada Jetschool Academy. Berikut rincian tagihan untuk pelaksanaan program In-House Training:
+      </p>
+
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px; margin: 20px 0;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+          <tr>
+            <td style="padding: 6px 0; color: #64748b;">Program</td>
+            <td style="padding: 6px 0; text-align: right; font-weight: 700; color: #0f172a;">${safeTitle}</td>
+          </tr>
+          <tr>
+            <td style="padding: 6px 0; color: #64748b;">Jadwal Pelaksanaan</td>
+            <td style="padding: 6px 0; text-align: right; font-weight: 600;">${safeSchedule}</td>
+          </tr>
+          <tr>
+            <td style="padding: 6px 0; color: #64748b;">Kuota Peserta</td>
+            <td style="padding: 6px 0; text-align: right; font-weight: 600;">${params.participantCount} Orang</td>
+          </tr>
+          <tr>
+            <td style="padding: 6px 0; color: #64748b;">Jatuh Tempo</td>
+            <td style="padding: 6px 0; text-align: right; font-weight: 600; color: #b45309;">${safeDue}</td>
+          </tr>
+          <tr>
+            <td style="padding: 12px 0 4px; border-top: 1px dashed #cbd5e1; font-weight: 700; font-size: 0.95rem;">Total Tagihan</td>
+            <td style="padding: 12px 0 4px; border-top: 1px dashed #cbd5e1; text-align: right; font-weight: 900; font-size: 1.25rem; color: #232176;">${totalFormatted}</td>
+          </tr>
+        </table>
+      </div>
+
+      <div style="text-align: center; margin: 24px 0;">
+        ${params.xenditUrl ? `
+        <a href="${params.xenditUrl}" style="background: #232176; color: #ffffff; padding: 13px 28px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 0.95rem; display: inline-block; margin: 4px 6px;">
+          Bayar Sekarang via Xendit →
+        </a>
+        ` : ""}
+        <a href="${params.invoicePageUrl}" style="background: #f1f5f9; color: #1e293b; border: 1px solid #cbd5e1; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 0.92rem; display: inline-block; margin: 4px 6px;">
+          Lihat / Cetak PDF Invoice
+        </a>
+      </div>
+
+      <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 24px 0;"/>
+      <p style="font-size: 0.78rem; color: #94a3b8; text-align: center; margin: 0;">
+        Jetschool Academy &copy; ${new Date().getFullYear()} · Corporate &amp; In-House Training Division
+      </p>
+    </div>
+  `;
+}
+
+export function getInhousePaidEmailHtml(params: {
+  picName: string;
+  companyName: string;
+  invoiceNumber: string;
+  programTitle: string;
+  totalAmount: number;
+  invoicePageUrl: string;
+  joinUrl?: string | null;
+}) {
+  const safePic = escapeHtml(params.picName);
+  const safeCompany = escapeHtml(params.companyName);
+  const safeInv = escapeHtml(params.invoiceNumber);
+  const safeTitle = escapeHtml(params.programTitle);
+  const totalFormatted = new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(params.totalAmount);
+
+  return `
+    <div style="font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 620px; margin: 0 auto; padding: 28px; border: 1px solid #e2e8f0; border-radius: 12px; color: #1e293b; background: #ffffff;">
+      <div style="text-align: center; margin-bottom: 18px;">
+        <span style="display: inline-block; background: #dcfce7; color: #166534; font-size: 0.76rem; font-weight: 800; padding: 5px 14px; border-radius: 99px; letter-spacing: 0.05em;">
+          PEMBAYARAN LUNAS · TERKONFIRMASI
+        </span>
+      </div>
+      <h2 style="color: #232176; margin: 0 0 12px; text-align: center;">Terima Kasih, ${safeCompany}</h2>
+      <p style="font-size: 0.95rem; line-height: 1.6; color: #334155;">
+        Yth. Bapak/Ibu <strong>${safePic}</strong>, pembayaran untuk invoice <strong>${safeInv}</strong> sebesar <strong>${totalFormatted}</strong> (program <strong>${safeTitle}</strong>) telah kami terima dan dinyatakan <strong>LUNAS</strong>.
+      </p>
+      ${params.joinUrl ? `
+      <div style="background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 10px; padding: 16px; margin: 20px 0;">
+        <p style="margin: 0 0 8px; font-weight: 700; color: #4c1d95;">Tautan Pendaftaran Peserta:</p>
+        <p style="margin: 0 0 10px; font-size: 0.88rem; color: #475569;">Bagikan tautan berikut kepada seluruh peserta dari ${safeCompany} untuk bergabung ke batch pelatihan:</p>
+        <a href="${params.joinUrl}" style="color: #232176; font-weight: 700; word-break: break-all;">${params.joinUrl}</a>
+      </div>
+      ` : ""}
+      <div style="text-align: center; margin: 24px 0;">
+        <a href="${params.invoicePageUrl}" style="background: #232176; color: #ffffff; padding: 12px 26px; border-radius: 8px; text-decoration: none; font-weight: 700; display: inline-block;">
+          Unduh Bukti Invoice Lunas
+        </a>
+      </div>
+      <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 24px 0;"/>
+      <p style="font-size: 0.78rem; color: #94a3b8; text-align: center; margin: 0;">
+        Jetschool Academy &copy; ${new Date().getFullYear()}
+      </p>
+    </div>
+  `;
+}
+

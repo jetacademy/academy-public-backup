@@ -28,7 +28,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     include: {
       category: { select: { name: true, slug: true } },
       batches: {
-        where: { isActive: true },
+        where: { isActive: true, batchType: { not: "INHOUSE" } },
         orderBy: { scheduleAt: "asc" },
       },
     },

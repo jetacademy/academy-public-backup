@@ -131,12 +131,20 @@ model ProgramBatch {
   priceOnline   Int?           @default(490000) // harga normal online
   priceOnlineEb Int?           @default(225000) // harga early bird online
   quotaOnlineEb Int?           @default(20) // kuota early bird online (20 pertama)
-  name          String?        // label nama batch, mis. "Batch 6" atau "Batch 1 Offline Bekasi"
-  batchType     String         @default("ONLINE") // ONLINE | OFFLINE
-  registrations Registration[]
-  moduleLinks   BatchModule[]
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  name               String? // label nama batch, mis. "Batch 6" atau "Batch 1 Offline Bekasi"
+  batchType          String           @default("ONLINE") // ONLINE | OFFLINE | INHOUSE
+  // ── Khusus Batch In-House (B2B / Perusahaan, hanya dikelola admin) ──
+  inhouseCompany     String? // nama perusahaan / instansi klien
+  inhousePicName     String? // nama PIC klien
+  inhousePicEmail    String? // email PIC klien
+  inhousePicWa       String? // nomor WhatsApp PIC klien
+  inhouseQuota       Int? // jumlah kuota peserta in-house
+  inhouseInviteToken String?          @unique // token rahasia untuk link/QR join (/join/[token])
+  inhouseInvoices    InhouseInvoice[]
+  registrations      Registration[]
+  moduleLinks        BatchModule[]
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
 
   @@index([programId])
   @@index([programId, batchType, scheduleAt])
@@ -860,4 +868,39 @@ model HelpChatLog {
   @@index([identifier, createdAt])
   @@index([createdAt])
   @@map("helpchatlog")
+}
+
+// Invoice corporate untuk batch In-House Training (diterbitkan admin via Xendit)
+model InhouseInvoice {
+  id               String        @id @default(cuid())
+  invoiceNumber    String        @unique // format: INV/JSA/2026/12/XXXX
+  batchId          String
+  batch            ProgramBatch  @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  companyName      String
+  companyAddress   String?       @db.Text
+  picName          String
+  picEmail         String
+  picWa            String?
+  participantCount Int
+  pricingMode      String        @default("PACKAGE") // PACKAGE | PER_PERSON
+  pricePerPerson   Int?
+  subtotal         Int
+  discount         Int           @default(0)
+  taxPercent       Int           @default(0) // mis. 0 atau 11 (PPN)
+  taxAmount        Int           @default(0)
+  totalAmount      Int
+  poNumber         String? // nomor Purchase Order perusahaan (opsional)
+  notes            String?       @db.Text
+  dueDate          DateTime
+  xenditInvoiceId  String?       @unique
+  invoiceUrl       String?       @db.Text
+  status           PaymentStatus @default(PENDING)
+  paidAt           DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([batchId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("inhouseinvoice")
 }

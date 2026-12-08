@@ -30,7 +30,7 @@ export async function GET(req: Request) {
       include: {
         category: { select: { name: true, slug: true } },
         batches: {
-          where: { isActive: true, scheduleAt: { gte: new Date() } },
+          where: { isActive: true, batchType: { not: "INHOUSE" }, scheduleAt: { gte: new Date() } },
           orderBy: { scheduleAt: "asc" },
         },
       },

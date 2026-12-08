@@ -191,6 +191,9 @@ export async function POST(req: Request) {
     if (batchIdInput) {
       const batch = await prisma.programBatch.findFirst({ where: { id: batchIdInput, programId: program.id, isActive: true } });
       if (!batch) return NextResponse.json({ error: "Jadwal batch tidak valid. Silakan pilih ulang." }, { status: 400 });
+      if (batch.batchType === "INHOUSE") {
+        return NextResponse.json({ error: "Batch In-House hanya dapat diikuti melalui tautan undangan perusahaan." }, { status: 400 });
+      }
 
       // [FIX] Tolak batch yang jadwalnya sudah lewat
       if (new Date(batch.scheduleAt) <= new Date()) {
@@ -206,7 +209,7 @@ export async function POST(req: Request) {
     if (!batchId) {
       const programScheduleFuture = program.scheduleAt && new Date(program.scheduleAt) > new Date();
       const upcomingBatch = await prisma.programBatch.findFirst({
-        where: { programId: program.id, isActive: true, scheduleAt: { gt: new Date() } },
+        where: { programId: program.id, isActive: true, batchType: { not: "INHOUSE" }, scheduleAt: { gt: new Date() } },
         orderBy: { scheduleAt: "asc" },
         select: { id: true },
       });
@@ -247,8 +250,8 @@ export async function POST(req: Request) {
             isActive: true,
             scheduleAt: { gt: new Date() },
             ...(attendanceType === "OFFLINE"
-              ? { OR: [{ batchType: "OFFLINE" }, { hasOffline: true }] }
-              : { NOT: { batchType: "OFFLINE" } }),
+              ? { OR: [{ batchType: "OFFLINE" }, { AND: [{ hasOffline: true }, { batchType: { not: "INHOUSE" } }] }] }
+              : { batchType: { notIn: ["OFFLINE", "INHOUSE"] } }),
           },
           orderBy: { scheduleAt: "asc" },
         });
@@ -260,8 +263,8 @@ export async function POST(req: Request) {
               programId: program.id,
               isActive: true,
               ...(attendanceType === "OFFLINE"
-                ? { OR: [{ batchType: "OFFLINE" }, { hasOffline: true }] }
-                : { NOT: { batchType: "OFFLINE" } }),
+                ? { OR: [{ batchType: "OFFLINE" }, { AND: [{ hasOffline: true }, { batchType: { not: "INHOUSE" } }] }] }
+                : { batchType: { notIn: ["OFFLINE", "INHOUSE"] } }),
             },
             orderBy: { scheduleAt: "desc" },
           });

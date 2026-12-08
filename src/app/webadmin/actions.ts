@@ -1,5 +1,6 @@
 "use server";
 
+import { randomBytes } from "crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
@@ -816,8 +817,8 @@ export async function markPaid(formData: FormData) {
           isActive: true,
           scheduleAt: { gte: new Date() },
           ...(isOffline
-            ? { OR: [{ batchType: "OFFLINE" }, { hasOffline: true }] }
-            : { NOT: { batchType: "OFFLINE" } }),
+            ? { OR: [{ batchType: "OFFLINE" }, { AND: [{ hasOffline: true }, { batchType: { not: "INHOUSE" } }] }] }
+            : { batchType: { notIn: ["OFFLINE", "INHOUSE"] } }),
         },
         orderBy: { scheduleAt: "asc" },
       });
@@ -827,8 +828,8 @@ export async function markPaid(formData: FormData) {
             programId: reg.programId,
             isActive: true,
             ...(isOffline
-              ? { OR: [{ batchType: "OFFLINE" }, { hasOffline: true }] }
-              : { NOT: { batchType: "OFFLINE" } }),
+              ? { OR: [{ batchType: "OFFLINE" }, { AND: [{ hasOffline: true }, { batchType: { not: "INHOUSE" } }] }] }
+              : { batchType: { notIn: ["OFFLINE", "INHOUSE"] } }),
           },
           orderBy: { scheduleAt: "desc" },
         });
@@ -1827,8 +1828,9 @@ export async function createBatch(formData: FormData) {
   const programId = String(formData.get("programId") ?? "").trim();
   const scheduleAtRaw = String(formData.get("scheduleAt") ?? "").trim();
   const seatsLeftRaw = optStr(formData, "seatsLeft");
-  const batchType = String(formData.get("batchType") ?? "ONLINE") === "OFFLINE" ? "OFFLINE" : "ONLINE";
-  const name = optStr(formData, "name");
+  const rawBatchType = String(formData.get("batchType") ?? "ONLINE").toUpperCase();
+  const batchType = rawBatchType === "OFFLINE" ? "OFFLINE" : rawBatchType === "INHOUSE" ? "INHOUSE" : "ONLINE";
+  const nameInput = optStr(formData, "name");
 
   if (!programId) redirect("/webadmin/program");
   if (!scheduleAtRaw) redirect(`/webadmin/program/${programId}/batch?e=lengkapi`);
@@ -1837,6 +1839,46 @@ export async function createBatch(formData: FormData) {
   if (isNaN(scheduleAt.getTime())) redirect(`/webadmin/program/${programId}/batch?e=tanggal`);
 
   const offlineVenue = optStr(formData, "offlineVenue");
+  const zoomLink = optStr(formData, "zoomLink");
+  const waGroupLink = optStr(formData, "waGroupLink");
+
+  if (batchType === "INHOUSE") {
+    const inhouseCompany = optStr(formData, "inhouseCompany");
+    if (!inhouseCompany) redirect(`/webadmin/program/${programId}/batch?e=company`);
+    const inhousePicName = optStr(formData, "inhousePicName");
+    const inhousePicEmail = optStr(formData, "inhousePicEmail")?.toLowerCase() ?? null;
+    const inhousePicWaRaw = optStr(formData, "inhousePicWa");
+    const inhousePicWa = inhousePicWaRaw ? normalizeWa(inhousePicWaRaw) : null;
+    const inhouseQuotaRaw = optStr(formData, "inhouseQuota");
+    const inhouseQuota = inhouseQuotaRaw ? Math.max(1, parseInt(inhouseQuotaRaw, 10) || 20) : 20;
+    const inhouseDelivery = String(formData.get("inhouseDelivery") ?? "OFFLINE").toUpperCase();
+    const hasOffline = inhouseDelivery === "OFFLINE";
+    const inviteToken = randomBytes(16).toString("hex");
+
+    const created = await prisma.programBatch.create({
+      data: {
+        programId,
+        batchType: "INHOUSE",
+        name: nameInput || `In-House: ${inhouseCompany}`,
+        scheduleAt,
+        seatsLeft: inhouseQuota,
+        hasOffline,
+        offlineVenue: offlineVenue || null,
+        zoomLink: zoomLink || null,
+        waGroupLink: waGroupLink || null,
+        inhouseCompany,
+        inhousePicName,
+        inhousePicEmail,
+        inhousePicWa,
+        inhouseQuota,
+        inhouseInviteToken: inviteToken,
+      },
+    });
+
+    revalidatePath(`/webadmin/program/${programId}/batch`);
+    redirect(`/webadmin/program/${programId}/batch/${created.id}/inhouse?ok=created`);
+  }
+
   const hasOffline = batchType === "OFFLINE";
 
   // Pengaturan harga per batch (Online vs Offline)
@@ -1856,11 +1898,12 @@ export async function createBatch(formData: FormData) {
     data: {
       programId,
       batchType,
-      name: name ?? null,
+      name: nameInput ?? null,
       scheduleAt,
       seatsLeft: seatsLeftRaw ? parseInt(seatsLeftRaw, 10) : (batchType === "OFFLINE" ? 20 : null),
       hasOffline,
       offlineVenue: hasOffline ? (offlineVenue || "Coworking Space Kota Bekasi") : null,
+      zoomLink: !hasOffline ? (zoomLink || null) : null,
       offlineSeatsMax: hasOffline ? (seatsLeftRaw ? parseInt(seatsLeftRaw, 10) : 20) : 20,
       priceOnline: priceOnlineRaw ? parseInt(priceOnlineRaw, 10) : null,
       priceOnlineEb: priceOnlineEbRaw ? parseInt(priceOnlineEbRaw, 10) : null,

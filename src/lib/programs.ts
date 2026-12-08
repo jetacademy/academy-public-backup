@@ -10,7 +10,7 @@ import type { ContentBlock } from "@/lib/content-blocks";
 // Fungsi (bukan konstanta modul) supaya `new Date()` dihitung per query — kalau konstanta,
 // tanggal terkunci saat server start dan batch yang sudah lewat terus tampil sampai restart.
 const upcomingBatchesInclude = () => ({
-  where: { isActive: true, scheduleAt: { gte: new Date() } },
+  where: { isActive: true, batchType: { not: "INHOUSE" }, scheduleAt: { gte: new Date() } },
   orderBy: { scheduleAt: "asc" as const },
   select: {
     id: true,

@@ -49,6 +49,117 @@ export async function createInvoice(params: {
   return res.json();
 }
 
+/**
+ * Buat Xendit Invoice khusus Corporate / In-House Training dengan detail perusahaan,
+ * rincian item, pajak (PPN), dan jatuh tempo fleksibel (hingga 30 hari).
+ */
+export async function createCorporateInvoice(params: {
+  externalId: string; // format: INHOUSE-${invoice.id}
+  invoiceNumber: string;
+  amount: number;
+  subtotalAfterDiscount: number;
+  taxPercent: number;
+  taxAmount: number;
+  pricingMode: "PACKAGE" | "PER_PERSON";
+  pricePerPerson?: number | null;
+  discount: number;
+  participantCount: number;
+  programTitle: string;
+  companyName: string;
+  companyAddress?: string | null;
+  picName: string;
+  picEmail: string;
+  picWa?: string | null;
+  dueDate: Date;
+  successRedirectUrl: string;
+}): Promise<XenditInvoice> {
+  const secret = process.env.XENDIT_SECRET_KEY;
+  if (!secret) throw new Error("XENDIT_SECRET_KEY belum diisi di .env");
+
+  const nowMs = Date.now();
+  const diffSec = Math.floor((params.dueDate.getTime() - nowMs) / 1000);
+  // Xendit v2 invoice_duration: minimal 1 jam (3600s), maksimal 30 hari (2592000s)
+  const invoiceDuration = Math.min(2_592_000, Math.max(3600, diffSec));
+
+  const itemName = `In-House Training: ${params.programTitle} (${params.companyName})`;
+  const usePerPersonItem =
+    params.pricingMode === "PER_PERSON" &&
+    params.discount === 0 &&
+    params.pricePerPerson &&
+    params.pricePerPerson * params.participantCount === params.subtotalAfterDiscount;
+
+  const items = usePerPersonItem
+    ? [
+        {
+          name: itemName,
+          quantity: params.participantCount,
+          price: params.pricePerPerson!,
+          category: "In-House Training",
+        },
+      ]
+    : [
+        {
+          name: `${itemName} — Paket ${params.participantCount} Peserta`,
+          quantity: 1,
+          price: params.subtotalAfterDiscount,
+          category: "In-House Training",
+        },
+      ];
+
+  const fees =
+    params.taxAmount > 0
+      ? [{ type: `PPN ${params.taxPercent}%`, value: params.taxAmount }]
+      : undefined;
+
+  const customer: Record<string, unknown> = {
+    given_names: `${params.picName} (${params.companyName})`,
+    email: params.picEmail,
+  };
+  if (params.picWa) {
+    customer.mobile_number = params.picWa.startsWith("+") ? params.picWa : `+${params.picWa}`;
+  }
+  if (params.companyAddress) {
+    customer.addresses = [
+      {
+        country: "Indonesia",
+        street_line1: params.companyAddress.slice(0, 200),
+      },
+    ];
+  }
+
+  const res = await fetch("https://api.xendit.co/v2/invoices", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Basic " + Buffer.from(secret + ":").toString("base64"),
+    },
+    body: JSON.stringify({
+      external_id: params.externalId,
+      amount: params.amount,
+      payer_email: params.picEmail,
+      description: `${params.invoiceNumber} — In-House Training ${params.programTitle} untuk ${params.companyName} (${params.participantCount} Peserta)`,
+      currency: "IDR",
+      invoice_duration: invoiceDuration,
+      success_redirect_url: params.successRedirectUrl,
+      failure_redirect_url: params.successRedirectUrl,
+      customer,
+      customer_notification_preference: {
+        invoice_created: ["email"],
+        invoice_reminder: ["email"],
+        invoice_paid: ["email"],
+      },
+      items,
+      ...(fees ? { fees } : {}),
+    }),
+  });
+
+  if (!res.ok) {
+    const body = await res.text();
+    throw new Error(`Xendit error ${res.status}: ${body}`);
+  }
+  return res.json();
+}
+
 /** Verifikasi webhook: header x-callback-token harus sama dengan token di dashboard */
 export function isValidCallback(token: string | null): boolean {
   return !!process.env.XENDIT_CALLBACK_TOKEN && token === process.env.XENDIT_CALLBACK_TOKEN;

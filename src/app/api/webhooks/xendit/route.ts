@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isValidCallback } from "@/lib/xendit";
-import { sendWa, msgPaid, msgAccess, normalizeWa } from "@/lib/wa";
-import { formatJadwal } from "@/lib/format";
-import { sendEmail, getPaidEmailHtml, getInvoiceExpiredEmailHtml, getInvoiceFailedEmailHtml } from "@/lib/email";
+import { sendWa, msgPaid, msgAccess, msgInhousePaid, normalizeWa } from "@/lib/wa";
+import { formatJadwal, rupiah } from "@/lib/format";
+import { sendEmail, getPaidEmailHtml, getInvoiceExpiredEmailHtml, getInvoiceFailedEmailHtml, getInhousePaidEmailHtml } from "@/lib/email";
 import { recordAffiliateConversion, settleWithdrawalConversions, notifyWithdrawalResult } from "@/lib/affiliate";
 import { linkLeadToRegistration } from "@/lib/lead-link";
 import { sendCapiEvent, buildPurchaseEvent } from "@/lib/capi";
@@ -71,6 +71,75 @@ export async function POST(req: Request) {
     if (!event.external_id) {
       return NextResponse.json({ error: "external_id tidak ditemukan." }, { status: 400 });
     }
+
+    // ── In-House Corporate Invoice callback (external_id: INHOUSE-{id}) ──
+    const INHOUSE_PREFIX = "INHOUSE-";
+    if (event.external_id.startsWith(INHOUSE_PREFIX)) {
+      const invoiceId = event.external_id.slice(INHOUSE_PREFIX.length);
+      const inhouseInv = await prisma.inhouseInvoice.findFirst({
+        where: {
+          OR: [
+            { xenditInvoiceId: event.id ?? "" },
+            { id: invoiceId },
+          ],
+        },
+        include: { batch: { include: { program: true } } },
+      });
+      if (!inhouseInv) {
+        return NextResponse.json({ error: "Invoice in-house tidak ditemukan." }, { status: 404 });
+      }
+      const isCurrentInv = !event.id || inhouseInv.xenditInvoiceId === event.id;
+
+      if (event.status === "PAID" && isCurrentInv) {
+        const claimed = await prisma.inhouseInvoice.updateMany({
+          where: { id: inhouseInv.id, status: { not: "PAID" } },
+          data: { status: "PAID", paidAt: event.paid_at ? new Date(event.paid_at) : new Date() },
+        });
+        if (claimed.count > 0) {
+          const invoicePageUrl = `${baseUrl}/invoice/inhouse/${inhouseInv.id}`;
+          const joinUrl = inhouseInv.batch.inhouseInviteToken
+            ? `${baseUrl}/join/${inhouseInv.batch.inhouseInviteToken}`
+            : null;
+          if (inhouseInv.picWa) {
+            runAfterResponse("webhook:inhouse-wa-paid", () =>
+              sendWa(
+                inhouseInv.picWa!,
+                msgInhousePaid({
+                  picName: inhouseInv.picName,
+                  companyName: inhouseInv.companyName,
+                  invoiceNumber: inhouseInv.invoiceNumber,
+                  programTitle: inhouseInv.batch.program.title,
+                  totalFormatted: rupiah(inhouseInv.totalAmount),
+                  joinUrl,
+                  invoicePageUrl,
+                })
+              )
+            );
+          }
+          runAfterResponse("webhook:inhouse-email-paid", () =>
+            sendEmail({
+              to: inhouseInv.picEmail,
+              subject: `Pembayaran Lunas: ${inhouseInv.invoiceNumber} — ${inhouseInv.batch.program.title}`,
+              html: getInhousePaidEmailHtml({
+                picName: inhouseInv.picName,
+                companyName: inhouseInv.companyName,
+                invoiceNumber: inhouseInv.invoiceNumber,
+                programTitle: inhouseInv.batch.program.title,
+                totalAmount: inhouseInv.totalAmount,
+                invoicePageUrl,
+                joinUrl,
+              }),
+            })
+          );
+        }
+      } else if (event.status === "EXPIRED" && inhouseInv.status !== "PAID" && isCurrentInv) {
+        await prisma.inhouseInvoice.update({ where: { id: inhouseInv.id }, data: { status: "EXPIRED" } });
+      } else if (event.status === "FAILED" && inhouseInv.status !== "PAID" && isCurrentInv) {
+        await prisma.inhouseInvoice.update({ where: { id: inhouseInv.id }, data: { status: "FAILED" } });
+      }
+      return NextResponse.json({ ok: true });
+    }
+
     // external_id kita isi dengan registrationId saat membuat invoice
     const INVOICE_PREFIX = "ACADEMY-";
     const registrationId = event.external_id.startsWith(INVOICE_PREFIX)
@@ -131,8 +200,8 @@ export async function POST(req: Request) {
               isActive: true,
               scheduleAt: { gte: new Date() },
               ...(isOffline
-                ? { OR: [{ batchType: "OFFLINE" }, { hasOffline: true }] }
-                : { NOT: { batchType: "OFFLINE" } }),
+                ? { OR: [{ batchType: "OFFLINE" }, { AND: [{ hasOffline: true }, { batchType: { not: "INHOUSE" } }] }] }
+                : { batchType: { notIn: ["OFFLINE", "INHOUSE"] } }),
             },
             orderBy: { scheduleAt: "asc" },
           });
@@ -144,8 +213,8 @@ export async function POST(req: Request) {
                 programId: reg.programId,
                 isActive: true,
                 ...(isOffline
-                  ? { OR: [{ batchType: "OFFLINE" }, { hasOffline: true }] }
-                  : { NOT: { batchType: "OFFLINE" } }),
+                  ? { OR: [{ batchType: "OFFLINE" }, { AND: [{ hasOffline: true }, { batchType: { not: "INHOUSE" } }] }] }
+                  : { batchType: { notIn: ["OFFLINE", "INHOUSE"] } }),
               },
               orderBy: { scheduleAt: "desc" },
             });
