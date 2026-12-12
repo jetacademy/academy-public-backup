@@ -58,7 +58,7 @@ export function formatJam(d: Date): string {
     hour: "2-digit",
     minute: "2-digit",
     timeZone: "Asia/Jakarta",
-  }).format(d).replace(/\\./g, ":") + " WIB";
+  }).format(d).replace(/\./g, ":") + " WIB";
 }
 
 export function rupiah(n: number): string {

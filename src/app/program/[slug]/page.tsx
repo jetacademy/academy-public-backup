@@ -150,8 +150,10 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
   const scheduleOnlineFormatted = `${formatHariTanggal(onlineScheduleDate)}, ${formatJam(onlineScheduleDate)}`;
   const daysLeftOnline = formatDaysLeftLabel(onlineScheduleDate);
 
-  const scheduleOfflineFormatted = `${formatHariTanggal(offlineScheduleDate)}, ${formatJam(offlineScheduleDate)}`;
-  const daysLeftOffline = formatDaysLeftLabel(offlineScheduleDate);
+  const scheduleOfflineFormatted = activeOfflineBatch
+    ? `${formatHariTanggal(offlineScheduleDate)}, ${formatJam(offlineScheduleDate)}`
+    : "Jadwal batch berikutnya segera dibuka";
+  const daysLeftOffline = activeOfflineBatch ? formatDaysLeftLabel(offlineScheduleDate) : "";
 
   const EARLY_BIRD_ONLINE_QUOTA = activeOnlineBatch?.quotaOnlineEb ?? 20;
   const EARLY_BIRD_OFFLINE_QUOTA = activeOfflineBatch?.quotaOfflineEb ?? 10;
@@ -408,7 +410,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
       {/* Navigasi minimal: logo + satu tombol. */}
       {/* CTA statis (shell di-cache) — anggota yang sudah terdaftar akan diarahkan
           ke dashboard oleh RegisterForm sendiri setelah scroll ke #daftar. */}
-      <Navbar minimal ctaHref="#daftar" ctaLabel={ebCtaNavLabel} ctaLabelMobile={ebCtaNavLabel} hideLogin={isZeroHuman} />
+      <Navbar minimal ctaHref={isZeroHuman ? "#harga" : "#daftar"} ctaLabel={ebCtaNavLabel} ctaLabelMobile={ebCtaNavLabel} hideLogin={isZeroHuman} />
 
       {/* ===== HERO ===== */}
       {isZeroHuman ? <ZeroHumanHero offer={zhcOffer} cover={program.imageUrl ? { src: program.imageUrl, alt: program.title } : null} /> : (
@@ -946,7 +948,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
       {/* Bar CTA lengket di mobile */}
       <div className="sticky-cta">
         <div><b>{priceLabel}</b><small>{displayHari}, {formatJam(displayScheduleAt)}</small></div>
-        <a href="#daftar" className="btn btn-lime">{isFree ? "Daftar Gratis" : "Daftar"}</a>
+        <a href={isZeroHuman ? "#harga" : "#daftar"} className="btn btn-lime">{isFree ? "Daftar Gratis" : "Daftar"}</a>
       </div>
       <StickyCtaAutoHide />
 

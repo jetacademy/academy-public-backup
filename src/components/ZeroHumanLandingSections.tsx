@@ -32,48 +32,60 @@ const DASH_AGENTS: { icon: IconName; t: string; s: string }[] = [
   { icon: "users", t: "Sales", s: "Prospek & follow-up" },
 ];
 
-const AGENTS: { icon: IconName; title: string; desc: string; example: string; tags: string[] }[] = [
+const AGENTS: { icon: IconName; image: string; title: string; subtitle: string; desc: string; example: string; tags: string[] }[] = [
   {
     icon: "chat",
+    image: "/zhc-agents/cs-agent.webp",
     title: "Customer Service Agent",
-    desc: "Menjawab pertanyaan pelanggan dari knowledge base 24/7, menangani FAQ, dan memfilter pesan masuk.",
-    example: "“Jawab pertanyaan produk & jam operasional dari FAQ, eskalasi komplain ke WA saya.”",
-    tags: ["FAQ 24/7", "Customer Support", "Filter Chat"],
+    subtitle: "Melayani Customer 24 Jam",
+    desc: "Melayani customer 24 jam nonstop — menjawab pertanyaan pelanggan dari knowledge base, menangani FAQ, dan memfilter chat masuk secara otomatis.",
+    example: "“Jawab pertanyaan produk & jam operasional dari FAQ 24 jam, eskalasi komplain ke WA saya.”",
+    tags: ["Layanan 24/7", "Customer Support", "Filter Chat"],
   },
   {
     icon: "users",
+    image: "/zhc-agents/sales-agent.webp",
     title: "Sales Agent",
-    desc: "Mencari calon pelanggan potensial, mengirim penawaran personal, dan follow-up otomatis sampai siap closing.",
-    example: "“Follow-up semua leads yang belum merespons, laporkan yang siap closing.”",
-    tags: ["Cari Prospek", "Kirim Penawaran", "Closing"],
-  },
-  {
-    icon: "chart",
-    title: "Marketing Agent",
-    desc: "Riset kompetitor, analisis tren harga & pasar, serta evaluasi performa iklan Meta Ads agar tidak boncos.",
-    example: "“Riset tren harga kompetitor minggu ini dan usulkan strategi promo.”",
-    tags: ["Riset Tren", "Strategi Harga", "Evaluasi Ads"],
+    subtitle: "Cari Prospek Email & WA Terus-Menerus",
+    desc: "Mencari prospek potensial dan mengirim penawaran via Email maupun WhatsApp setiap hari secara terus-menerus hingga siap closing.",
+    example: "“Cari prospek baru, kirim penawaran via email & WA, lalu laporkan yang siap closing.”",
+    tags: ["Prospek Harian", "Email & WhatsApp", "Follow-up Otomatis"],
   },
   {
     icon: "file-text",
+    image: "/zhc-agents/content-agent.webp",
     title: "Content Agent",
-    desc: "Menyusun ide konten, mendesain gambar feed Instagram sesuai brand, menulis caption & hashtag, hingga jadwal auto-posting.",
-    example: "“Buat 5 konten Instagram feed bertema promo gajian + caption & jadwalkan posting.”",
-    tags: ["Gambar Feed IG", "Auto-Posting", "Copywriting"],
+    subtitle: "Kelola IG, FB, TikTok & X Otomatis",
+    desc: "Mengelola IG, FB, TikTok, dan X — membalas DM & komentar, serta memproduksi gambar dan video sosial media terus-menerus secara otomatis.",
+    example: "“Buat & jadwalkan konten gambar/video untuk IG, TikTok, FB, dan X lalu balas DM & komentar masuk.”",
+    tags: ["IG · FB · TikTok · X", "Balas DM & Komen", "Gambar & Video"],
+  },
+  {
+    icon: "chart",
+    image: "/zhc-agents/marketing-agent.webp",
+    title: "Marketing Agent",
+    subtitle: "Kelola Google Ads & Meta Ads",
+    desc: "Mengelola Google Ads, Meta Ads, riset kompetitor, analisis tren pasar, dan berbagai tools marketing lain agar budget iklan lebih efisien.",
+    example: "“Audit performa Google Ads & Meta Ads minggu ini, hentikan iklan boncos, dan usulkan strategi promo.”",
+    tags: ["Google Ads", "Meta Ads", "Tools Marketing"],
   },
   {
     icon: "monitor",
+    image: "/zhc-agents/developer-agent.webp",
     title: "Developer Agent",
-    desc: "Membangun website dan aplikasi bisnis internal, menghubungkan integrasi tools, serta pemeliharaan otomatis.",
-    example: "“Buat aplikasi pencatatan order dan hubungkan datanya ke Google Sheets.”",
-    tags: ["Aplikasi Bisnis", "Integrasi Tools", "Maintenance"],
+    subtitle: "Seperti Punya Programmer Pribadi",
+    desc: "Seperti punya programmer pribadi — ciptakan puluhan website, landing page, dan aplikasi bisnis sendiri lengkap dengan integrasi & maintenance.",
+    example: "“Bangun website katalog & aplikasi pencatatan order internal yang langsung terhubung ke database.”",
+    tags: ["Puluhan Web & App", "Programmer Pribadi", "Integrasi Sistem"],
   },
   {
     icon: "list",
-    title: "Reporting Agent",
-    desc: "Mengolah rekap data Google Sheets, membuat draft invoice, proposal kerja sama, hingga ringkasan keuangan.",
-    example: "“Kirim rekap penjualan bulan ini dalam format spreadsheet ke WhatsApp.”",
-    tags: ["Google Sheets", "Invoice & Proposal", "Rekap Penjualan"],
+    image: "/zhc-agents/report-agent.webp",
+    title: "Report / Admin Agent",
+    subtitle: "Dokumen, Proposal & Invoice Otomatis",
+    desc: "Mengelola dokumen bisnis, surat penawaran, proposal kerja sama, rekap spreadsheet, hingga invoice secara cepat dan otomatis.",
+    example: "“Buat draft penawaran, proposal kerja sama, dan invoice klien lalu kirim rekap mingguannya ke WA.”",
+    tags: ["Penawaran & Proposal", "Invoice Otomatis", "Rekap Dokumen"],
   },
 ];
 
@@ -316,17 +328,31 @@ export default function ZeroHumanLandingSections({ offer }: { offer: ZhcOffer })
           <div className="zhc-agent-grid">
             {AGENTS.map((a, i) => (
               <article key={a.title} className="zhc-agent-card">
-                <div className="zhc-agent-top">
-                  <span className="zhc-agent-icon"><Icon name={a.icon} size={22} /></span>
-                  <span className="zhc-agent-no">AGENT / 0{i + 1}</span>
+                <div className="zhc-agent-media">
+                  <Image
+                    src={a.image}
+                    alt={`${a.title} — ${a.subtitle}`}
+                    width={800}
+                    height={450}
+                    sizes="(max-width: 768px) 85vw, (max-width: 1100px) 46vw, 32vw"
+                  />
+                  <span className="zhc-agent-badge">AGENT / 0{i + 1}</span>
                 </div>
-                <h3>{a.title}</h3>
-                <p>{a.desc}</p>
-                <div className="zhc-agent-example">
-                  <span>Contoh Instruksi:</span>
-                  {a.example}
+                <div className="zhc-agent-body">
+                  <div className="zhc-agent-head">
+                    <span className="zhc-agent-icon"><Icon name={a.icon} size={18} /></span>
+                    <div>
+                      <h3>{a.title}</h3>
+                      <span className="zhc-agent-sub">{a.subtitle}</span>
+                    </div>
+                  </div>
+                  <p>{a.desc}</p>
+                  <div className="zhc-agent-example">
+                    <span>Contoh Instruksi:</span>
+                    {a.example}
+                  </div>
+                  <div className="zhc-tags">{a.tags.map((t) => <span key={t}>{t}</span>)}</div>
                 </div>
-                <div className="zhc-tags">{a.tags.map((t) => <span key={t}>{t}</span>)}</div>
               </article>
             ))}
           </div>
@@ -470,9 +496,19 @@ export default function ZeroHumanLandingSections({ offer }: { offer: ZhcOffer })
             </article>
 
             <article className="zhc-price">
-              <div className="zhc-price-type">Tatap muka · Offline</div>
+              <div className="zhc-offline-photo">
+                <Image
+                  src="/zhc-offline-workshop.webp"
+                  alt="Suasana Workshop Offline Zero Human Company — Hermes AI Agent bersama mentor"
+                  width={1024}
+                  height={682}
+                  sizes="(max-width: 900px) 95vw, 480px"
+                />
+                <span>Dokumentasi sesi tatap muka langsung</span>
+              </div>
+              <div className="zhc-price-type">Tatap muka · Offline (4 Jam)</div>
               <h3>Zero Human Company — Offline</h3>
-              <p>Belajar langsung tatap muka bersama mentor dan peserta lainnya.</p>
+              <p>Belajar tatap muka intensif dan bimbingan langsung di laptop Anda sampai agent siap jalan.</p>
               <div className="zhc-price-fig">
                 <strong>{rupiah(offer.offlinePrice)}</strong>
                 {offer.offlinePriceOld && <del>{rupiah(offer.offlinePriceOld)}</del>}
@@ -482,14 +518,30 @@ export default function ZeroHumanLandingSections({ offer }: { offer: ZhcOffer })
                 : !offer.isOfflineEb && <div className="zhc-price-tag">Harga normal</div>}
               <div className="zhc-price-date"><Icon name="calendar" size={15} /> {offer.scheduleOffline}</div>
               <ul className="zhc-ticks">
-                <li>Workshop tatap muka & bimbingan langsung</li>
+                <li>Workshop tatap muka intensif 4 jam &amp; praktik langsung</li>
                 <li>Lokasi: {offer.offlineVenue}</li>
-                <li>Panduan konfigurasi 6 AI Agent siap pakai</li>
-                <li>Materi, rekaman sesi, e-sertifikat & grup alumni</li>
+                <li>Bimbingan langsung konfigurasi 6 AI Agent di laptop Anda</li>
+                <li>Networking pemilik bisnis, materi, rekaman, e-sertifikat &amp; grup alumni</li>
               </ul>
               <ZhcTicketButton ticket={offer.isOfflineSoldOut ? "ONLINE" : "OFFLINE"} className="btn btn-line btn-block">{offer.isOfflineSoldOut ? "Penuh — Pilih Online Saja" : `Pilih Tatap Muka — ${rupiah(offer.offlinePrice)}`} <Icon name="arrowRight" size={16} /></ZhcTicketButton>
               <p className="zhc-price-note">{offer.isOfflineSoldOut ? "Kursi tatap muka batch ini sudah habis." : "Lanjut isi data & bayar — sekitar 1 menit."}</p>
             </article>
+          </div>
+
+          <div className="zhc-inhouse-bar">
+            <div>
+              <span className="zhc-inhouse-pill">IN-HOUSE CORPORATE</span>
+              <b>Ingin pelatihan khusus untuk tim perusahaan Anda?</b>
+              <span>Tersedia program In-House Training (Online / Offline di kantor Anda) lengkap dengan invoice perusahaan &amp; e-sertifikat.</span>
+            </div>
+            <a
+              href={`https://wa.me/${process.env.NEXT_PUBLIC_WA_ADMIN ?? "6287786264789"}?text=${encodeURIComponent("Halo Tim Jetschool Academy, saya tertarik dengan program In-House Training Zero Human Company untuk tim perusahaan kami.")}`}
+              target="_blank"
+              rel="noopener"
+              className="btn btn-sm"
+            >
+              Konsultasi In-House →
+            </a>
           </div>
           <div className="zhc-mentor">
             <span className="dot-btn dot-p"><Icon name="user" /></span>
