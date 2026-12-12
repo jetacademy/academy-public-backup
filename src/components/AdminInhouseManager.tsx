@@ -747,7 +747,10 @@ export default function AdminInhouseManager({
 
                     <div style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap", alignItems: "center" }}>
                       <a href={invoicePageUrl} target="_blank" rel="noopener" className="btn btn-sm btn-purple" style={{ fontWeight: 700 }}>
-                        📄 Lihat &amp; Cetak PDF
+                        Lihat Invoice
+                      </a>
+                      <a href={`/api/invoice/inhouse/${inv.id}/pdf`} className="btn btn-sm" style={{ fontWeight: 700 }}>
+                        Unduh PDF
                       </a>
                       <button
                         type="button"

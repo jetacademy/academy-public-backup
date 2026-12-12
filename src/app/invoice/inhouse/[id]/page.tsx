@@ -1,8 +1,11 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import QRCode from "qrcode";
 import { prisma } from "@/lib/prisma";
-import { formatJadwal, rupiah } from "@/lib/format";
+import { buildInhouseInvoiceViewModel, INVOICE_ISSUER } from "@/lib/invoice-company";
 import PrintInvoiceButton from "@/components/PrintInvoiceButton";
+import InvoiceSignatureImg from "@/components/InvoiceSignatureImg";
+import "./invoice.css";
 
 export const dynamic = "force-dynamic";
 
@@ -16,20 +19,12 @@ export async function generateMetadata({
     where: { id },
     select: { invoiceNumber: true, companyName: true },
   });
-  if (!inv) return { title: "Invoice Tidak Ditemukan" };
+  if (!inv) return { title: "Invoice Tidak Ditemukan", robots: { index: false, follow: false } };
   return {
-    title: `${inv.invoiceNumber} — ${inv.companyName} | Jetschool Academy`,
+    title: `${inv.invoiceNumber} — ${inv.companyName}`,
+    description: `Dokumen invoice resmi ${inv.invoiceNumber} untuk ${inv.companyName} dari ${INVOICE_ISSUER.legalName}.`,
     robots: { index: false, follow: false },
   };
-}
-
-function fmtDate(d: Date) {
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "Asia/Jakarta",
-  }).format(d);
 }
 
 export default async function InhouseInvoicePage({
@@ -51,336 +46,299 @@ export default async function InhouseInvoicePage({
 
   if (!inv) notFound();
 
-  const isPaid = inv.status === "PAID";
-  const isPending = inv.status === "PENDING";
-  const isExpired = inv.status === "EXPIRED" || inv.status === "FAILED";
+  const vm = buildInhouseInvoiceViewModel(inv);
+  const qrDataUrl = await QRCode.toDataURL(vm.qrTargetUrl, {
+    width: 200,
+    margin: 1,
+    color: { dark: "#111322", light: "#FFFFFF" },
+  }).catch(() => null);
+
+  const statusClass = vm.isPaid ? "is-paid" : vm.isExpired ? "is-expired" : "is-pending";
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f1f5f9", padding: "2rem 1rem 4rem" }}>
-      <style>{`
-        @media print {
-          body { background: #ffffff !important; }
-          .no-print { display: none !important; }
-          .inv-sheet {
-            box-shadow: none !important;
-            border: none !important;
-            margin: 0 !important;
-            max-width: 100% !important;
-            padding: 0 !important;
-          }
-        }
-      `}</style>
-
-      {/* Action Bar (hidden on print) */}
-      <div
-        className="no-print"
-        style={{
-          maxWidth: 840,
-          margin: "0 auto 1.25rem",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "0.75rem",
-        }}
-      >
-        <div style={{ fontSize: "0.86rem", color: "#475569", fontWeight: 600 }}>
-          Dokumen Invoice Resmi · Jetschool Academy
+    <main className="inv-page">
+      {/* Floating Action Toolbar (hidden on print) */}
+      <header className="inv-toolbar no-print" aria-label="Aksi Dokumen Invoice">
+        <div className="inv-toolbar-meta">
+          <div className="inv-toolbar-mark" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="16" y1="13" x2="8" y2="13" />
+              <line x1="16" y1="17" x2="8" y2="17" />
+            </svg>
+          </div>
+          <div>
+            <div className="inv-toolbar-title">Dokumen Invoice Resmi</div>
+            <div className="inv-toolbar-sub">{vm.invoiceNumber}</div>
+          </div>
         </div>
-        <div style={{ display: "flex", gap: "0.65rem", flexWrap: "wrap" }}>
-          <PrintInvoiceButton />
-          {isPending && inv.invoiceUrl && (
-            <a
-              href={inv.invoiceUrl}
-              style={{
-                padding: "0.7rem 1.5rem",
-                borderRadius: "10px",
-                background: "#232176",
-                color: "#ffffff",
-                fontWeight: 800,
-                fontSize: "0.92rem",
-                textDecoration: "none",
-                boxShadow: "0 4px 14px rgba(35, 33, 118, 0.25)",
-              }}
-            >
-              💳 Bayar Sekarang via Xendit →
-            </a>
+
+        <PrintInvoiceButton
+          invoiceId={vm.id}
+          invoiceNumber={vm.invoiceNumber}
+          xenditUrl={vm.invoiceUrl}
+          isPending={vm.isPending}
+        />
+      </header>
+
+      {/* Executive A4 Document Sheet */}
+      <article className="inv-sheet" aria-label={`Invoice ${vm.invoiceNumber}`}>
+        {/* Top Dual-Tone Stationery Accent Bar */}
+        <div className="inv-accent-bar" aria-hidden="true">
+          <div className="inv-accent-navy" />
+          <div className="inv-accent-gold" />
+        </div>
+
+        <div className="inv-inner">
+          {vm.isPaid && (
+            <div className="inv-paid-stamp" aria-hidden="true">
+              LUNAS
+            </div>
           )}
-        </div>
-      </div>
 
-      {/* Printable Invoice Sheet */}
-      <div
-        className="inv-sheet"
-        style={{
-          maxWidth: 840,
-          margin: "0 auto",
-          background: "#ffffff",
-          borderRadius: 16,
-          border: "1px solid #e2e8f0",
-          boxShadow: "0 10px 30px rgba(15, 23, 42, 0.06)",
-          padding: "clamp(1.5rem, 4vw, 3rem)",
-          color: "#0f172a",
-          fontFamily: "'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
-        }}
-      >
-        {/* Header / Letterhead */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "flex-start",
-            flexWrap: "wrap",
-            gap: "1.5rem",
-            paddingBottom: "1.5rem",
-            borderBottom: "2px solid #232176",
-          }}
-        >
-          <div>
-            <div style={{ fontSize: "1.45rem", fontWeight: 900, color: "#232176", letterSpacing: "-0.02em" }}>
-              JETSCHOOL ACADEMY
-            </div>
-            <div style={{ fontSize: "0.82rem", color: "#475569", marginTop: "0.25rem", lineHeight: 1.5 }}>
-              Corporate &amp; In-House AI Training Division<br />
-              academy.jetschool.id · Bekasi, Indonesia
-            </div>
-          </div>
-
-          <div style={{ textAlign: "right" }}>
-            <div style={{ fontSize: "1.6rem", fontWeight: 900, letterSpacing: "0.04em", color: "#0f172a" }}>
-              INVOICE
-            </div>
-            <div style={{ fontFamily: "monospace", fontWeight: 700, fontSize: "0.95rem", color: "#232176", marginTop: "0.2rem" }}>
-              {inv.invoiceNumber}
-            </div>
-            <div style={{ marginTop: "0.5rem" }}>
-              <span
-                style={{
-                  display: "inline-block",
-                  padding: "0.28rem 0.85rem",
-                  borderRadius: 99,
-                  fontSize: "0.75rem",
-                  fontWeight: 800,
-                  letterSpacing: "0.05em",
-                  background: isPaid ? "#dcfce7" : isExpired ? "#fee2e2" : "#fef3c7",
-                  color: isPaid ? "#166534" : isExpired ? "#991b1b" : "#92400e",
-                }}
-              >
-                {isPaid ? "✓ LUNAS (PAID)" : isExpired ? "KEDALUWARSA / DIBATALKAN" : "MENUNGGU PEMBAYARAN"}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Bill To & Meta */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-            gap: "1.5rem",
-            marginTop: "1.75rem",
-            marginBottom: "2rem",
-          }}
-        >
-          <div>
-            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#64748b", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: "0.4rem" }}>
-              Ditagihkan Kepada (Bill To)
-            </div>
-            <div style={{ fontSize: "1.08rem", fontWeight: 800, color: "#0f172a" }}>{inv.companyName}</div>
-            {inv.companyAddress && (
-              <div style={{ fontSize: "0.86rem", color: "#475569", marginTop: "0.2rem", lineHeight: 1.5 }}>
-                {inv.companyAddress}
+          {/* 1. Executive Letterhead */}
+          <section className="inv-header">
+            <div className="inv-brand-block">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={INVOICE_ISSUER.logoPath}
+                alt="Logo Jetschool Academy"
+                className="inv-logo"
+              />
+              <div className="inv-brand-divider" aria-hidden="true" />
+              <div>
+                <div className="inv-wordmark">
+                  <span className="inv-wordmark-main">{INVOICE_ISSUER.brandMain}</span>
+                  <span className="inv-wordmark-sub">{INVOICE_ISSUER.brandSub}</span>
+                </div>
+                <div className="inv-issuer-legal">{INVOICE_ISSUER.legalName}</div>
+                <div className="inv-issuer-addr">{INVOICE_ISSUER.address}</div>
+                <div className="inv-issuer-contact">
+                  {INVOICE_ISSUER.email} &middot; {INVOICE_ISSUER.whatsapp} &middot; {INVOICE_ISSUER.website}
+                </div>
               </div>
-            )}
-            <div style={{ fontSize: "0.86rem", color: "#334155", marginTop: "0.5rem", lineHeight: 1.55 }}>
-              <strong>UP / PIC:</strong> {inv.picName}<br />
-              <strong>Email:</strong> {inv.picEmail}
-              {inv.picWa && (
-                <>
-                  <br />
-                  <strong>WhatsApp:</strong> {inv.picWa}
-                </>
-              )}
             </div>
-          </div>
 
-          <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: "1rem 1.15rem", fontSize: "0.86rem" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <div className="inv-title-block">
+              <div className="inv-eyebrow">Corporate Training Invoice</div>
+              <h1 className="inv-heading">INVOICE</h1>
+              <div className="inv-number">{vm.invoiceNumber}</div>
+              <div>
+                <span className={`inv-status-pill ${statusClass}`}>
+                  <span className="inv-status-dot" aria-hidden="true" />
+                  {vm.isPaid ? "LUNAS · TERVERIFIKASI" : vm.statusLabel}
+                </span>
+              </div>
+            </div>
+          </section>
+
+          {/* 2. Recipient & Invoice Summary Metadata */}
+          <section className="inv-meta-grid">
+            <div>
+              <div className="inv-section-label">Ditagihkan Kepada</div>
+              <div className="inv-client-name">{vm.companyName}</div>
+              {vm.companyAddress && (
+                <div className="inv-client-address">{vm.companyAddress}</div>
+              )}
+              <dl className="inv-client-contacts">
+                <dt>UP / PIC</dt>
+                <dd className="is-strong">{vm.picName}</dd>
+                <dt>Email</dt>
+                <dd>{vm.picEmail}</dd>
+                {vm.picWa && (
+                  <>
+                    <dt>WhatsApp</dt>
+                    <dd>{vm.picWa}</dd>
+                  </>
+                )}
+              </dl>
+            </div>
+
+            <div>
+              <div className="inv-dates-list">
+                <div className="inv-date-row">
+                  <span className="inv-date-label">Tanggal Terbit</span>
+                  <span className="inv-date-val">{vm.issuedDateFormatted}</span>
+                </div>
+                <div className="inv-date-row">
+                  <span className="inv-date-label">Jatuh Tempo</span>
+                  <span
+                    className={`inv-date-val ${
+                      vm.isPaid ? "is-paid" : vm.dueNote?.isOverdue ? "is-overdue" : "is-due"
+                    }`}
+                  >
+                    {vm.dueDateFormatted}
+                  </span>
+                </div>
+                {vm.poNumber && (
+                  <div className="inv-date-row">
+                    <span className="inv-date-label">No. PO Klien</span>
+                    <span className="inv-date-val">{vm.poNumber}</span>
+                  </div>
+                )}
+                {vm.paidDateFormatted && (
+                  <div className="inv-date-row">
+                    <span className="inv-date-label">Tanggal Lunas</span>
+                    <span className="inv-date-val is-paid">{vm.paidDateFormatted}</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="inv-amount-strip">
+                <div className="inv-amount-strip-top">
+                  <span className="inv-section-label">Total Tagihan</span>
+                  {vm.dueNote && (
+                    <span className={`inv-due-chip ${vm.dueNote.isOverdue ? "is-overdue" : ""}`}>
+                      {vm.dueNote.label}
+                    </span>
+                  )}
+                  {vm.isPaid && <span className="inv-due-chip is-paid">Terbayar Penuh</span>}
+                </div>
+                <div className="inv-amount-strip-val">{vm.totalFormatted}</div>
+              </div>
+            </div>
+          </section>
+
+          {/* 3. Itemized Services Table */}
+          <section className="inv-table-wrap" aria-label="Rincian Layanan">
+            <table className="inv-table">
+              <thead>
+                <tr>
+                  <th className="col-desc">Deskripsi Layanan</th>
+                  <th className="col-qty">Kuota</th>
+                  <th className="col-unit">Harga Satuan</th>
+                  <th className="col-amt">Jumlah</th>
+                </tr>
+              </thead>
               <tbody>
                 <tr>
-                  <td style={{ padding: "0.3rem 0", color: "#64748b" }}>Tanggal Terbit</td>
-                  <td style={{ padding: "0.3rem 0", textAlign: "right", fontWeight: 700 }}>{fmtDate(inv.createdAt)}</td>
-                </tr>
-                <tr>
-                  <td style={{ padding: "0.3rem 0", color: "#64748b" }}>Jatuh Tempo</td>
-                  <td style={{ padding: "0.3rem 0", textAlign: "right", fontWeight: 700, color: isPaid ? "#166534" : "#b45309" }}>
-                    {fmtDate(inv.dueDate)}
+                  <td className="col-desc">
+                    <div className="inv-service-title">{vm.serviceTitle}</div>
+                    <dl className="inv-spec-list">
+                      <dt>Batch</dt>
+                      <dd>{vm.batchLabel}</dd>
+                      <dt>Jadwal</dt>
+                      <dd>{vm.scheduleLabel}</dd>
+                      {vm.venueLabel && (
+                        <>
+                          <dt>Lokasi</dt>
+                          <dd>{vm.venueLabel}</dd>
+                        </>
+                      )}
+                      <dt>Fasilitas</dt>
+                      <dd>{vm.inclusionsLabel}</dd>
+                    </dl>
                   </td>
+                  <td className="col-qty" data-label="Kuota">{vm.qtyLabel}</td>
+                  <td className="col-unit" data-label="Harga Satuan">{vm.unitPriceLabel}</td>
+                  <td className="col-amt" data-label="Jumlah">{vm.subtotalFormatted}</td>
                 </tr>
-                {inv.poNumber && (
-                  <tr>
-                    <td style={{ padding: "0.3rem 0", color: "#64748b" }}>No. PO Klien</td>
-                    <td style={{ padding: "0.3rem 0", textAlign: "right", fontWeight: 700 }}>{inv.poNumber}</td>
-                  </tr>
-                )}
-                {isPaid && inv.paidAt && (
-                  <tr>
-                    <td style={{ padding: "0.3rem 0", color: "#64748b" }}>Tanggal Lunas</td>
-                    <td style={{ padding: "0.3rem 0", textAlign: "right", fontWeight: 700, color: "#166534" }}>
-                      {fmtDate(inv.paidAt)}
-                    </td>
-                  </tr>
-                )}
               </tbody>
             </table>
-          </div>
-        </div>
+          </section>
 
-        {/* Itemized Table */}
-        <div style={{ overflowX: "auto", marginBottom: "1.5rem" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.9rem" }}>
-            <thead>
-              <tr style={{ background: "#232176", color: "#ffffff" }}>
-                <th style={{ textAlign: "left", padding: "0.85rem 1rem", borderRadius: "8px 0 0 0" }}>Deskripsi Layanan</th>
-                <th style={{ textAlign: "center", padding: "0.85rem 0.75rem", whiteSpace: "nowrap" }}>Kuota</th>
-                <th style={{ textAlign: "right", padding: "0.85rem 0.75rem", whiteSpace: "nowrap" }}>Harga Satuan</th>
-                <th style={{ textAlign: "right", padding: "0.85rem 1rem", borderRadius: "0 8px 0 0", whiteSpace: "nowrap" }}>Jumlah</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr style={{ borderBottom: "1px solid #e2e8f0" }}>
-                <td style={{ padding: "1.1rem 1rem", verticalAlign: "top" }}>
-                  <div style={{ fontWeight: 800, fontSize: "0.96rem", color: "#0f172a" }}>
-                    In-House Training: {inv.batch.program.title}
-                  </div>
-                  <div style={{ fontSize: "0.82rem", color: "#475569", marginTop: "0.3rem", lineHeight: 1.55 }}>
-                    <div>Batch: <strong>{inv.batch.name || `In-House ${inv.companyName}`}</strong></div>
-                    <div>Jadwal: {formatJadwal(inv.batch.scheduleAt)} ({inv.batch.program.durationLabel})</div>
-                    {inv.batch.offlineVenue && <div>Lokasi: {inv.batch.offlineVenue}</div>}
-                    <div>Termasuk: Akses LMS, modul pelatihan, link/QR pendaftaran peserta, dan e-Sertifikat resmi.</div>
-                  </div>
-                </td>
-                <td style={{ padding: "1.1rem 0.75rem", textAlign: "center", verticalAlign: "top", fontWeight: 700, whiteSpace: "nowrap" }}>
-                  {inv.participantCount} Peserta
-                </td>
-                <td style={{ padding: "1.1rem 0.75rem", textAlign: "right", verticalAlign: "top", whiteSpace: "nowrap" }}>
-                  {inv.pricingMode === "PER_PERSON" && inv.pricePerPerson
-                    ? rupiah(inv.pricePerPerson)
-                    : "Paket"}
-                </td>
-                <td style={{ padding: "1.1rem 1rem", textAlign: "right", verticalAlign: "top", fontWeight: 800, whiteSpace: "nowrap" }}>
-                  {rupiah(inv.subtotal)}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        {/* Totals */}
-        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "2rem" }}>
-          <div style={{ width: "100%", maxWidth: 340, fontSize: "0.9rem" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", padding: "0.45rem 0", color: "#475569" }}>
-              <span>Subtotal</span>
-              <strong style={{ color: "#0f172a" }}>{rupiah(inv.subtotal)}</strong>
-            </div>
-            {inv.discount > 0 && (
-              <div style={{ display: "flex", justifyContent: "space-between", padding: "0.45rem 0", color: "#15803d" }}>
-                <span>Diskon Corporate</span>
-                <strong>- {rupiah(inv.discount)}</strong>
-              </div>
-            )}
-            {inv.taxPercent > 0 && (
-              <div style={{ display: "flex", justifyContent: "space-between", padding: "0.45rem 0", color: "#475569" }}>
-                <span>PPN ({inv.taxPercent}%)</span>
-                <strong style={{ color: "#0f172a" }}>{rupiah(inv.taxAmount)}</strong>
-              </div>
-            )}
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "baseline",
-                padding: "0.85rem 0 0",
-                marginTop: "0.5rem",
-                borderTop: "2px solid #0f172a",
-              }}
-            >
-              <span style={{ fontWeight: 800, fontSize: "0.98rem" }}>TOTAL TAGIHAN</span>
-              <strong style={{ fontSize: "1.35rem", fontWeight: 900, color: "#232176" }}>
-                {rupiah(inv.totalAmount)}
-              </strong>
-            </div>
-          </div>
-        </div>
-
-        {/* Notes & Payment CTA */}
-        {inv.notes && (
-          <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10, padding: "1rem 1.2rem", marginBottom: "1.5rem", fontSize: "0.86rem", color: "#334155" }}>
-            <strong style={{ display: "block", marginBottom: "0.25rem", color: "#0f172a" }}>Catatan:</strong>
-            {inv.notes}
-          </div>
-        )}
-
-        {isPending && inv.invoiceUrl && (
-          <div
-            className="no-print"
-            style={{
-              background: "linear-gradient(135deg, #f5f3ff 0%, #eff6ff 100%)",
-              border: "1px solid #c7d2fe",
-              borderRadius: 12,
-              padding: "1.35rem",
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: "1rem",
-              marginBottom: "1.5rem",
-            }}
-          >
+          {/* 4. Financial Summary & Terbilang */}
+          <section className="inv-summary-grid">
             <div>
-              <div style={{ fontWeight: 800, fontSize: "1rem", color: "#1e1b4b" }}>
-                Pembayaran Otomatis via Xendit
+              <div className="inv-terbilang-box">
+                <div className="inv-terbilang-label">Terbilang</div>
+                <div className="inv-terbilang-text">{vm.terbilang}</div>
               </div>
-              <div style={{ fontSize: "0.84rem", color: "#475569", marginTop: "0.2rem" }}>
-                Mendukung Virtual Account (BCA, Mandiri, BNI, BRI, Permata), QRIS, dan Kartu Korporat. Verifikasi instan &amp; otomatis lunas.
+
+              {vm.notes && (
+                <div className="inv-notes-box">
+                  <div className="inv-section-label">Catatan</div>
+                  <div className="inv-notes-text">{vm.notes}</div>
+                </div>
+              )}
+            </div>
+
+            <div className="inv-ledger">
+              <div className="inv-ledger-row">
+                <span>Subtotal</span>
+                <strong>{vm.subtotalFormatted}</strong>
+              </div>
+
+              {vm.discount > 0 && (
+                <div className="inv-ledger-row is-discount">
+                  <span>Diskon Corporate</span>
+                  <strong>&minus; {vm.discountFormatted}</strong>
+                </div>
+              )}
+
+              {vm.taxPercent > 0 && (
+                <div className="inv-ledger-row">
+                  <span>PPN ({vm.taxPercent}%)</span>
+                  <strong>{vm.taxFormatted}</strong>
+                </div>
+              )}
+
+              <div className="inv-ledger-total">
+                <span className="inv-ledger-total-label">Total Tagihan</span>
+                <strong className="inv-ledger-total-val">{vm.totalFormatted}</strong>
               </div>
             </div>
-            <a
-              href={inv.invoiceUrl}
-              style={{
-                padding: "0.8rem 1.6rem",
-                borderRadius: "10px",
-                background: "#232176",
-                color: "#ffffff",
-                fontWeight: 800,
-                fontSize: "0.95rem",
-                textDecoration: "none",
-                whiteSpace: "nowrap",
-              }}
-            >
-              Bayar {rupiah(inv.totalAmount)} →
-            </a>
-          </div>
-        )}
+          </section>
 
-        {/* Footer */}
-        <div
-          style={{
-            borderTop: "1px solid #e2e8f0",
-            paddingTop: "1.2rem",
-            fontSize: "0.78rem",
-            color: "#64748b",
-            display: "flex",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: "0.5rem",
-          }}
-        >
-          <span>Dokumen ini diterbitkan secara elektronik oleh Jetschool Academy dan sah tanpa tanda tangan basah.</span>
-          <span>Ref: {inv.id}</span>
+          {/* 5. Payment Info + QR Code & Formal Signature */}
+          <section className="inv-lower-band">
+            <div className="inv-lower-grid">
+              <div className="inv-pay-card">
+                {qrDataUrl && (
+                  <div className="inv-qr-frame">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={qrDataUrl}
+                      alt={vm.qrCaption}
+                      className="inv-qr-img"
+                    />
+                  </div>
+                )}
+                <div>
+                  <div className="inv-pay-title">{vm.paymentTitle}</div>
+                  <p className="inv-pay-desc">{vm.paymentDescription}</p>
+                  <div className="inv-pay-caption">{vm.qrCaption}</div>
+                  {vm.isPending && vm.invoiceUrl && (
+                    <a href={vm.invoiceUrl} className="inv-pay-inline-cta no-print">
+                      <span>Bayar {vm.totalFormatted} via Xendit</span>
+                      <span aria-hidden="true">&rarr;</span>
+                    </a>
+                  )}
+                </div>
+              </div>
+
+              <div className="inv-sig-block">
+                <div className="inv-sig-date">
+                  {INVOICE_ISSUER.city}, {vm.issuedDateFormatted}
+                </div>
+                <div className="inv-sig-salute">Hormat kami,</div>
+                <div className="inv-sig-space">
+                  <InvoiceSignatureImg
+                    src={INVOICE_ISSUER.signaturePath}
+                    alt={`Tanda tangan ${INVOICE_ISSUER.signerName}`}
+                  />
+                </div>
+                <div className="inv-sig-rule" />
+                <div className="inv-sig-name">{INVOICE_ISSUER.signerName}</div>
+                <div className="inv-sig-role">{INVOICE_ISSUER.signerTitle}</div>
+                <div className="inv-sig-org">{INVOICE_ISSUER.legalName}</div>
+              </div>
+            </div>
+
+            {/* 6. Precision Document Footer */}
+            <footer className="inv-footer">
+              <span>
+                {INVOICE_ISSUER.legalName} &middot; {INVOICE_ISSUER.ahuNumber} &middot;{" "}
+                {INVOICE_ISSUER.website}
+              </span>
+              <span className="inv-footer-ref">
+                Ref: {vm.invoiceNumber} / {vm.id}
+              </span>
+            </footer>
+          </section>
         </div>
-      </div>
-    </div>
+      </article>
+    </main>
   );
 }
-

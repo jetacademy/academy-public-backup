@@ -79,3 +79,103 @@ export function formatDaysLeftLabel(d: Date | string): string {
   return `${diffDays} hari lagi`;
 }
 
+export function formatInvoiceDate(d: Date): string {
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }).format(d);
+}
+
+/** Hitung selisih hari kalender WIB antara hari ini dan tanggal jatuh tempo invoice. */
+export function getInvoiceDueNote(
+  dueDate: Date,
+  now: Date = new Date()
+): { label: string; isOverdue: boolean; daysDiff: number } {
+  const wibOffsetMs = 7 * 60 * 60 * 1000;
+  const dueDay = Math.floor((dueDate.getTime() + wibOffsetMs) / 86_400_000);
+  const nowDay = Math.floor((now.getTime() + wibOffsetMs) / 86_400_000);
+  const daysDiff = dueDay - nowDay;
+
+  if (daysDiff < 0) {
+    return {
+      label: `Lewat jatuh tempo ${Math.abs(daysDiff)} hari`,
+      isOverdue: true,
+      daysDiff,
+    };
+  }
+  if (daysDiff === 0) {
+    return { label: "Jatuh tempo hari ini", isOverdue: false, daysDiff: 0 };
+  }
+  return {
+    label: `Bayar dalam ${daysDiff} hari`,
+    isOverdue: false,
+    daysDiff,
+  };
+}
+
+const TERBILANG_SATUAN = [
+  "",
+  "satu",
+  "dua",
+  "tiga",
+  "empat",
+  "lima",
+  "enam",
+  "tujuh",
+  "delapan",
+  "sembilan",
+  "sepuluh",
+  "sebelas",
+];
+
+function terbilangInt(n: number): string {
+  if (n < 12) return TERBILANG_SATUAN[n];
+  if (n < 20) return `${terbilangInt(n - 10)} belas`;
+  if (n < 100) {
+    const tens = Math.floor(n / 10);
+    const rem = n % 10;
+    return rem ? `${TERBILANG_SATUAN[tens]} puluh ${terbilangInt(rem)}` : `${TERBILANG_SATUAN[tens]} puluh`;
+  }
+  if (n < 200) {
+    const rem = n - 100;
+    return rem ? `seratus ${terbilangInt(rem)}` : "seratus";
+  }
+  if (n < 1000) {
+    const hundreds = Math.floor(n / 100);
+    const rem = n % 100;
+    return rem ? `${TERBILANG_SATUAN[hundreds]} ratus ${terbilangInt(rem)}` : `${TERBILANG_SATUAN[hundreds]} ratus`;
+  }
+  if (n < 2000) {
+    const rem = n - 1000;
+    return rem ? `seribu ${terbilangInt(rem)}` : "seribu";
+  }
+  if (n < 1_000_000) {
+    const thousands = Math.floor(n / 1000);
+    const rem = n % 1000;
+    return rem ? `${terbilangInt(thousands)} ribu ${terbilangInt(rem)}` : `${terbilangInt(thousands)} ribu`;
+  }
+  if (n < 1_000_000_000) {
+    const millions = Math.floor(n / 1_000_000);
+    const rem = n % 1_000_000;
+    return rem ? `${terbilangInt(millions)} juta ${terbilangInt(rem)}` : `${terbilangInt(millions)} juta`;
+  }
+  if (n < 1_000_000_000_000) {
+    const billions = Math.floor(n / 1_000_000_000);
+    const rem = n % 1_000_000_000;
+    return rem ? `${terbilangInt(billions)} miliar ${terbilangInt(rem)}` : `${terbilangInt(billions)} miliar`;
+  }
+  const trillions = Math.floor(n / 1_000_000_000_000);
+  const rem = n % 1_000_000_000_000;
+  return rem ? `${terbilangInt(trillions)} triliun ${terbilangInt(rem)}` : `${terbilangInt(trillions)} triliun`;
+}
+
+/** Konversi nominal rupiah ke teks terbilang bahasa Indonesia dengan huruf kapital di awal. */
+export function terbilangRupiah(amount: number): string {
+  const safe = Math.max(0, Math.round(Number.isFinite(amount) ? amount : 0));
+  const words = safe === 0 ? "nol" : terbilangInt(safe).replace(/\s+/g, " ").trim();
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)} rupiah`;
+}
+
+
