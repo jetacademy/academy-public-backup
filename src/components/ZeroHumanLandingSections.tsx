@@ -171,7 +171,7 @@ export function ZeroHumanHero({ offer, cover }: { offer: ZhcOffer; cover?: { src
             <div className="zhc-availability"><i /> Pendaftaran workshop dibuka</div>
             <div className="zhc-hero-kicker">Zero Human Company — Hermes AI Agent</div>
             <h1 className="prg-hero-h1 zhc-hero-h1">
-              Punya bisnis?<br /> Saatnya punya <span className="zhc-accent">6 karyawan AI.</span>
+              Bangun sendiri <span className="zhc-accent">6 karyawan AI</span><br /> yang siap kerja 24 jam.
             </h1>
             <p className="prg-hero-desc zhc-hero-desc">
               Bayangkan AI yang <strong>membuat feed IG sampai mempostingnya, riset kompetitor, menganalisis iklan, mencari prospek, hingga menyiapkan invoice.</strong> Bukan sekadar menjawab chat — tapi mengerjakan tugas bisnis nyata.
