@@ -150,6 +150,39 @@ const FITS: { icon: IconName; t: string; d: string }[] = [
   { icon: "user", t: "Profesional & Freelancer", d: "Ringankan tugas dokumen, proposal, pembuatan konten, riset, dan pengelolaan proyek." },
 ];
 
+const VALUE_SKILLS: { icon: IconName; title: string; desc: string }[] = [
+  {
+    icon: "monitor",
+    title: "Membuat Website & Aplikasi Sendiri",
+    desc: "Seperti punya programmer pribadi — ciptakan puluhan web, landing page, dan aplikasi bisnis tanpa wajib coding.",
+  },
+  {
+    icon: "chat",
+    title: "Membuat CS Bot 24 Jam",
+    desc: "Bot Customer Service otomatis yang menjawab pelanggan nonstop dari knowledge base & memfilter chat masuk.",
+  },
+  {
+    icon: "users",
+    title: "Membuat Sales Agent Pencari Pelanggan",
+    desc: "Agent sales yang mencari prospek sendiri & mengirim penawaran via Email dan WhatsApp setiap hari terus-menerus.",
+  },
+  {
+    icon: "file-text",
+    title: "Membuat Content Agent Sosmed Otomatis",
+    desc: "Kelola IG, FB, TikTok & X otomatis — bikin gambar/video konten, auto-posting, hingga balas DM & komentar.",
+  },
+  {
+    icon: "chart",
+    title: "Membuat Marketing Agent Google & Meta Ads",
+    desc: "Kelola Google Ads, Meta Ads, riset kompetitor, dan tools marketing lain agar performa iklan lebih tajam.",
+  },
+  {
+    icon: "list",
+    title: "Membuat Report & Admin Agent Otomatis",
+    desc: "Otomatisasi pembuatan dokumen, penawaran, proposal kerja sama, rekap data, dan invoice dalam hitungan detik.",
+  },
+];
+
 const PRACTICE_PHOTOS = [
   {
     src: "/zhc-gallery/agentic-ai-class.webp",
@@ -561,8 +594,33 @@ export default function ZeroHumanLandingSections({ offer }: { offer: ZhcOffer })
           <div className="section-head center">
             <span className="kicker o">Langkah 1 · Pilih tiket</span>
             <h2>Mulai bangun tim AI<br />dari <span className="hero-h1-accent">{rupiah(Math.min(offer.onlinePrice, offer.offlinePrice))}.</span></h2>
-            <p className="lead">Pilih kelas Online (Live Zoom) atau Tatap Muka langsung di lokasi.</p>
+            <p className="lead">Sekali bayar — ini kemampuan konkret yang langsung Anda bawa pulang sesuai 6 AI Agent.</p>
           </div>
+
+          <div className="zhc-value-box">
+            <div className="zhc-value-head">
+              <span className="zhc-value-pill">YANG ANDA DAPATKAN</span>
+              <h3>Dengan {rupiah(Math.min(offer.onlinePrice, offer.offlinePrice))}, Anda pulang membawa 6 kemampuan ini:</h3>
+            </div>
+            <div className="zhc-value-grid">
+              {VALUE_SKILLS.map((s) => (
+                <div key={s.title} className="zhc-value-item">
+                  <span className="zhc-value-ic"><Icon name={s.icon} size={18} /></span>
+                  <div>
+                    <b>{s.title}</b>
+                    <p>{s.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="zhc-value-bonus">
+              <span><Icon name="check" size={14} /> Rekaman sesi selamanya</span>
+              <span><Icon name="check" size={14} /> Modul panduan step-by-step</span>
+              <span><Icon name="check" size={14} /> Grup komunitas alumni</span>
+              <span><Icon name="check" size={14} /> e-Sertifikat resmi</span>
+            </div>
+          </div>
+
           <div className="zhc-timer">
             <OfferTimer target={offer.sessionAt} note="Sesi online dimulai dalam" />
           </div>
