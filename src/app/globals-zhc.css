@@ -75,6 +75,13 @@
   grid-template-columns: 1.05fr .95fr;
 }
 
+/* Item grid wajib boleh menyusut, kalau tidak min-content anak (mis. tombol
+   nowrap) melebarkan track melewati lebar layar. */
+.zhc-hero>.prg-hero-content,
+.zhc-hero>.prg-hero-visual {
+  min-width: 0;
+}
+
 .zhc-availability {
   display: inline-flex;
   align-items: center;
@@ -1599,8 +1606,22 @@
     grid-template-columns: 1fr;
   }
 
+  /* Mobile: CTA hero dulu `width:100%` tapi tetap nowrap -> min-content 362px
+     memaksa track grid lebih lebar dari layar (konten terpotong ke kanan).
+     Grid 1 kolom + teks boleh wrap = tidak ada overflow. */
+  .zhc-hero-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
   .zhc-hero-actions .btn {
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    line-height: 1.3;
   }
 
   .zhc-tab {
