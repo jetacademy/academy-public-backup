@@ -1878,7 +1878,158 @@
 @media (prefers-reduced-motion: reduce) {
 
   .zhc-agent-card,
-  .zhc-tab {
+  .zhc-tab,
+  .zhc-gal-item img,
+  .zhc-practice-img img {
     transition: none;
+  }
+}
+
+/* --- Dokumentasi Praktik di Kurikulum --- */
+.zhc-practice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.15rem;
+  margin-top: 1.35rem;
+}
+
+.zhc-practice-card {
+  margin: 0;
+  background: var(--white);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+  border: 1px solid rgba(35, 33, 118, .06);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.zhc-practice-img {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  background: #0f172a;
+  overflow: hidden;
+}
+
+.zhc-practice-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform .35s ease;
+}
+
+.zhc-practice-card:hover .zhc-practice-img img {
+  transform: scale(1.03);
+}
+
+.zhc-practice-img span {
+  position: absolute;
+  top: .75rem;
+  left: .75rem;
+  background: rgba(15, 23, 42, .78);
+  backdrop-filter: blur(4px);
+  color: #fff;
+  font-size: .7rem;
+  font-weight: 800;
+  letter-spacing: .05em;
+  padding: .3rem .7rem;
+  border-radius: 999px;
+}
+
+.zhc-practice-card figcaption {
+  padding: 1.1rem 1.25rem 1.2rem;
+}
+
+.zhc-practice-card figcaption b {
+  display: block;
+  font-size: .98rem;
+  color: var(--ink);
+  margin-bottom: .3rem;
+}
+
+.zhc-practice-card figcaption p {
+  margin: 0;
+  font-size: .84rem;
+  color: var(--ink-soft);
+  line-height: 1.55;
+}
+
+/* --- Galeri Rekam Jejak Instansi & Korporasi --- */
+.zhc-gallery-bento {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  grid-auto-rows: 220px;
+  gap: .95rem;
+}
+
+.zhc-gal-item {
+  margin: 0;
+  position: relative;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: #0f172a;
+  box-shadow: var(--shadow);
+}
+
+.zhc-gal-item.is-featured {
+  grid-row: span 2;
+}
+
+.zhc-gal-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform .4s ease;
+}
+
+.zhc-gal-item:hover img {
+  transform: scale(1.04);
+}
+
+.zhc-gal-item figcaption {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 2.2rem 1.05rem .9rem;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0) 0%, rgba(15, 23, 42, .82) 72%, rgba(15, 23, 42, .92) 100%);
+  color: #fff;
+}
+
+.zhc-gal-item figcaption b {
+  display: block;
+  font-size: .86rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.zhc-gal-item figcaption span {
+  display: block;
+  font-size: .74rem;
+  color: rgba(255, 255, 255, .82);
+  margin-top: .15rem;
+  line-height: 1.35;
+}
+
+@media (max-width: 900px) {
+  .zhc-practice-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .zhc-gallery-bento {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: .85rem;
+    padding-bottom: .4rem;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .zhc-gal-item,
+  .zhc-gal-item.is-featured {
+    flex: 0 0 82%;
+    height: 240px;
+    grid-row: auto;
+    scroll-snap-align: start;
   }
 }

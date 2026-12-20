@@ -150,6 +150,50 @@ const FITS: { icon: IconName; t: string; d: string }[] = [
   { icon: "user", t: "Profesional & Freelancer", d: "Ringankan tugas dokumen, proposal, pembuatan konten, riset, dan pengelolaan proyek." },
 ];
 
+const PRACTICE_PHOTOS = [
+  {
+    src: "/zhc-gallery/agentic-ai-class.webp",
+    tag: "Materi Agentic AI",
+    title: "Bedah Arsitektur AI Agent secara Jelas & Terstruktur",
+    desc: "Memahami bagaimana LLM, Memory, Skills, Gateway, Toolset, dan Workflow bekerja bersama menjalankan tugas bisnis.",
+  },
+  {
+    src: "/zhc-gallery/orchestrate-20-ai.webp",
+    tag: "Praktik Langsung",
+    title: "1 Orang Mengorkestrasi Banyak AI di Laptop Sendiri",
+    desc: "Peserta tidak sekadar menonton slide — langsung membuka laptop dan membangun sistem kerja AI langkah demi langkah.",
+  },
+];
+
+const TRACK_RECORD_PHOTOS = [
+  {
+    src: "/zhc-gallery/ma-ballroom.webp",
+    place: "Mahkamah Agung RI · Ayana Midplaza Jakarta",
+    caption: "Pelatihan Badan Litbang Diklat Hukum & Peradilan",
+    featured: true,
+  },
+  {
+    src: "/zhc-gallery/ma-laptop-practice.webp",
+    place: "Mahkamah Agung Corporate University",
+    caption: "Rapat Kerja Widyaiswara — praktik langsung dengan laptop",
+  },
+  {
+    src: "/zhc-gallery/bakrie-session.webp",
+    place: "Universitas Bakrie · Jakarta",
+    caption: "Sesi pemaparan & diskusi transformasi digital",
+  },
+  {
+    src: "/zhc-gallery/stage-demo.webp",
+    place: "Demo Sistem & Aplikasi Nasional",
+    caption: "Presentasi arsitektur & implementasi sistem digital",
+  },
+  {
+    src: "/zhc-gallery/ballroom-wide.webp",
+    place: "Workshop Instansi & Korporasi",
+    caption: "Pendampingan implementasi teknologi skala organisasi",
+  },
+];
+
 /* ---------------- HERO ---------------- */
 /* CTA kecil berulang di sela section — semua mengarah ke satu tujuan: #harga. */
 function InlineCta({ text, offer }: { text: string; offer: ZhcOffer }) {
@@ -434,6 +478,26 @@ export default function ZeroHumanLandingSections({ offer }: { offer: ZhcOffer })
               </div>
             ))}
           </div>
+          <div className="zhc-practice-grid">
+            {PRACTICE_PHOTOS.map((p) => (
+              <figure key={p.src} className="zhc-practice-card">
+                <div className="zhc-practice-img">
+                  <Image
+                    src={p.src}
+                    alt={p.title}
+                    width={1000}
+                    height={668}
+                    sizes="(max-width: 768px) 95vw, 48vw"
+                  />
+                  <span>{p.tag}</span>
+                </div>
+                <figcaption>
+                  <b>{p.title}</b>
+                  <p>{p.desc}</p>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
           <div className="zhc-truth">
             <Icon name="alert-triangle" size={18} />
             <span><strong>Target praktik:</strong> Peserta memahami konfigurasi 6 peran AI dan menjajal alur kerjanya langsung pada perangkat masing-masing. Integrasi platform eksternal diajarkan langkah demi langkah.</span>
@@ -457,6 +521,35 @@ export default function ZeroHumanLandingSections({ offer }: { offer: ZhcOffer })
                 <h3>{f.t}</h3>
                 <p>{f.d}</p>
               </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 7b. Rekam Jejak & Dokumentasi Pelatihan */}
+      <section className="section zhc-sec" id="dokumentasi">
+        <div className="container">
+          <div className="section-head center">
+            <span className="kicker o">Rekam jejak nyata</span>
+            <h2>Dipercaya melatih <span className="hero-h1-accent">instansi, kampus &amp; korporasi.</span></h2>
+            <p className="lead">Bukan sekadar teori di media sosial — materi disampaikan oleh praktisi yang berpengalaman mengisi pelatihan langsung di berbagai lembaga nasional.</p>
+          </div>
+          <p className="zhc-swipe-hint">Geser untuk melihat dokumentasi lainnya →</p>
+          <div className="zhc-gallery-bento">
+            {TRACK_RECORD_PHOTOS.map((g) => (
+              <figure key={g.src} className={`zhc-gal-item${g.featured ? " is-featured" : ""}`}>
+                <Image
+                  src={g.src}
+                  alt={`${g.place} — ${g.caption}`}
+                  width={1000}
+                  height={680}
+                  sizes={g.featured ? "(max-width: 900px) 85vw, 44vw" : "(max-width: 900px) 85vw, 28vw"}
+                />
+                <figcaption>
+                  <b>{g.place}</b>
+                  <span>{g.caption}</span>
+                </figcaption>
+              </figure>
             ))}
           </div>
         </div>
