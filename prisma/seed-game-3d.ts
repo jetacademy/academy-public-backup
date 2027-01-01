@@ -2,21 +2,17 @@
  * Seed: Bikin Game 3D (pelatihan, waiting list) + Ebook Membangun Game 3D.
  *
  * Jalankan:
- *   EBOOK_PRICE=149000 EBOOK_PRICE_OLD=249000 npx tsx prisma/seed-game-3d.ts
+ *   npx tsx prisma/seed-game-3d.ts   (harga default: 49.000, coret 149.000)
  *
- * Harga ebook wajib dari env — tidak dikarang di sini.
+ * Harga ebook ada di halaman /webadmin (default 49.000, coret 149.000).
  */
 import { PrismaClient } from "@prisma/client";
 import { GAME3D_SLUG, EBOOK_GAME3D_SLUG, ebookDeliverables } from "../src/lib/game3d";
 
 const prisma = new PrismaClient();
 
-const bookPrice = Number(process.env.EBOOK_PRICE || 0);
-if (!bookPrice) {
-  console.error("EBOOK_PRICE belum diset. Contoh: EBOOK_PRICE=149000 EBOOK_PRICE_OLD=249000 npx tsx prisma/seed-game-3d.ts");
-  process.exit(1);
-}
-const bookPriceOld = Number(process.env.EBOOK_PRICE_OLD || 0) || null;
+const bookPrice = Number(process.env.EBOOK_PRICE || 49000);
+const bookPriceOld = Number(process.env.EBOOK_PRICE_OLD || 149000) || null;
 
 /** Jadwal pelatihan = 3 bulan dari sekarang (batch 1 menyusul). */
 const schedulePlaceholder = () => new Date(Date.now() + 90 * 24 * 3600 * 1000);
@@ -49,7 +45,7 @@ async function main() {
     description:
       "Pelatihan membangun game 3D dunia terbuka dari peta OpenStreetMap: model dirapikan di Blender, lalu dijalankan dengan Three.js. Claude yang menulis kode, kamu yang mengarahkan. Batch 1 sedang disiapkan.",
     emoji: "🎮",
-    imageUrl: "/game3d/stadion.webp",
+    imageUrl: "/api/uploads/1786200000-cover-program-game3d.webp",
     mentorName: "Tim Jetschool Academy",
     mentorBio: "Tim yang membangun proyek Jelajah Bekasi dan menulis panduannya.",
     materi: [
