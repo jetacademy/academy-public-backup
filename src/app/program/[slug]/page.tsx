@@ -14,6 +14,8 @@ import ProgramContentBlocks from "@/components/ProgramContentBlocks";
 import StickyCtaAutoHide from "@/components/StickyCtaAutoHide";
 import VibesLandingSections from "@/components/VibesLandingSections";
 import ZeroHumanLandingSections, { ZeroHumanHero, type ZhcOffer } from "@/components/ZeroHumanLandingSections";
+import Game3dLanding from "@/components/Game3dLanding";
+import { EBOOK_GAME3D_SLUG, GAME3D_SLUG } from "@/lib/game3d";
 import { getProgramBySlug } from "@/lib/programs";
 import { TYPE_LABEL, type ProgramType } from "@/lib/fallback";
 import Image from "next/image";
@@ -74,6 +76,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
   const isAiForTeachers = program.slug === "ai-for-teachers";
   const isZeroHuman = program.slug === "zero-human-company";
   const isVibesCoding = program.slug === "vibes-coding";
+  const isGame3d = program.slug === GAME3D_SLUG;
   const jadwal = formatJadwal(program.scheduleAt);
 
   let activeOnlineBatch: any = null;
@@ -389,6 +392,14 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
       acceptedAnswer: { "@type": "Answer", text: f.a },
     })),
   };
+
+  if (isGame3d) {
+    const ebook = await prisma.program.findUnique({
+      where: { slug: EBOOK_GAME3D_SLUG },
+      select: { id: true, slug: true, title: true, price: true, priceOld: true },
+    });
+    return <Game3dLanding program={program} ebook={ebook} />;
+  }
 
   return (
     <>
