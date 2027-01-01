@@ -1780,3 +1780,99 @@ body:has(.hh-fab) .lms-content-scroll {
   }
   .hh-form { padding-bottom: calc(0.55rem + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* ═══════════════════════════════════════════════════
+   PEMBACA BUKU LMS — daftar isi, cap air, proteksi cetak
+   ═══════════════════════════════════════════════════ */
+.lms-pdf-toc {
+  position: absolute;
+  top: 3.1rem;
+  left: 0.75rem;
+  z-index: 30;
+  width: min(320px, calc(100% - 1.5rem));
+  max-height: min(70vh, 520px);
+  display: flex;
+  flex-direction: column;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.lms-pdf-toc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+.lms-pdf-toc-close {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  padding: 0.15rem 0.35rem;
+  border-radius: 4px;
+}
+.lms-pdf-toc-close:hover { background: var(--chip); }
+.lms-pdf-toc ul {
+  list-style: none;
+  margin: 0;
+  padding: 0.35rem;
+  overflow-y: auto;
+}
+.lms-pdf-toc li button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  text-align: left;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0.45rem 0.5rem;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-main);
+  line-height: 1.35;
+}
+.lms-pdf-toc li button:hover { background: var(--chip); }
+.lms-pdf-toc li button.is-current { background: rgba(108,92,231,.12); color: var(--purple); }
+.lms-pdf-toc li button em {
+  font-style: normal;
+  font-size: 0.7rem;
+  color: var(--ink-faint);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.lms-pdf-watermark {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-content: space-around;
+  gap: 3rem 0;
+  overflow: hidden;
+  opacity: 0.055;
+  transform: rotate(-22deg) scale(1.25);
+}
+.lms-pdf-watermark span {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #5848c9;
+  white-space: nowrap;
+  text-align: center;
+  user-select: none;
+}
+
+@media print {
+  /* Mode baca aman: tidak ada halaman cetak. */
+  .lms-pdf-wrapper { display: none !important; }
+}

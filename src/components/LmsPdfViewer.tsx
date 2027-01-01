@@ -15,14 +15,23 @@ interface LmsPdfViewerProps {
   fileUrl: string;
   title: string;
   allowDownload?: boolean;
+  /** ID materi — dipakai menyimpan posisi baca terakhir (lanjut baca). */
+  lessonKey?: string;
+  /** Teks cap air (mis. email peserta) — hanya saat unduhan dikunci. */
+  watermark?: string;
 }
 
 type ReaderEngine = "canvas" | "native" | "gdocs";
 
-export default function LmsPdfViewer({ fileUrl, title, allowDownload = false }: LmsPdfViewerProps) {
+type OutlineItem = { title: string; page: number };
+
+export default function LmsPdfViewer({ fileUrl, title, allowDownload = false, lessonKey, watermark }: LmsPdfViewerProps) {
   const [numPages, setNumPages] = useState<number>(0);
   const [pageNumber, setPageNumber] = useState(1);
   const [jumpPageInput, setJumpPageInput] = useState("1");
+  const [outline, setOutline] = useState<OutlineItem[]>([]);
+  const [tocOpen, setTocOpen] = useState(false);
+  const [scrollPage, setScrollPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [loadingProgress, setLoadingProgress] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
@@ -89,12 +98,53 @@ export default function LmsPdfViewer({ fileUrl, title, allowDownload = false }: 
     []
   );
 
-  function onDocumentLoadSuccess({ numPages: loadedPages }: { numPages: number }) {
+  function onDocumentLoadSuccess(
+    { numPages: loadedPages }: { numPages: number },
+    pdf?: {
+      getOutline?: () => Promise<Array<{ title: string; dest: unknown }> | null>;
+      getDestination?: (name: string) => Promise<unknown>;
+      getPageIndex?: (ref: unknown) => Promise<number>;
+    }
+  ) {
     setNumPages(loadedPages);
     setLoading(false);
     setError(null);
     setErrorDetails("");
     setLoadingProgress(100);
+
+    // Daftar isi dari bookmark PDF (buku 17 bab → navigasi cepat).
+    if (pdf?.getOutline && pdf.getPageIndex) {
+      (async () => {
+        try {
+          const items = (await pdf.getOutline?.()) ?? [];
+          const resolved: OutlineItem[] = [];
+          for (const item of items.slice(0, 200)) {
+            let dest = item.dest;
+            if (typeof dest === "string") dest = await pdf.getDestination?.(dest);
+            const ref = Array.isArray(dest) ? dest[0] : null;
+            if (!ref) continue;
+            const idx = await pdf.getPageIndex?.(ref);
+            if (typeof idx === "number") resolved.push({ title: item.title, page: idx + 1 });
+          }
+          setOutline(resolved);
+        } catch {
+          // PDF tanpa outline — daftar isi dilewati.
+        }
+      })();
+    }
+
+    // Lanjut baca: pulihkan halaman terakhir untuk materi ini.
+    if (lessonKey) {
+      try {
+        const saved = Number(localStorage.getItem(`lms-reader:${lessonKey}`));
+        if (Number.isFinite(saved) && saved >= 1 && saved <= loadedPages) {
+          setPageNumber(saved);
+          setJumpPageInput(String(saved));
+        }
+      } catch {
+        // localStorage diblokir — mulai dari halaman 1.
+      }
+    }
   }
 
   function onDocumentLoadError(err: Error) {
@@ -220,6 +270,11 @@ export default function LmsPdfViewer({ fileUrl, title, allowDownload = false }: 
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
         return;
       }
+      // Mode baca aman: blok Ctrl/Cmd+P (cetak) dan Ctrl/Cmd+S (simpan).
+      if (!allowDownload && (e.ctrlKey || e.metaKey) && ["p", "s"].includes(e.key.toLowerCase())) {
+        e.preventDefault();
+        return;
+      }
       if (e.key === "Escape" && isFullscreen) {
         setIsFullscreen(false);
       } else if (e.key === "ArrowLeft" && viewMode === "single" && readerEngine === "canvas") {
@@ -239,7 +294,33 @@ export default function LmsPdfViewer({ fileUrl, title, allowDownload = false }: 
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isFullscreen, numPages, viewMode, readerEngine]);
+  }, [isFullscreen, numPages, viewMode, readerEngine, allowDownload]);
+
+  // Lanjut baca: simpan halaman terakhir tiap materi.
+  useEffect(() => {
+    if (!lessonKey || !numPages) return;
+    try {
+      localStorage.setItem(`lms-reader:${lessonKey}`, String(pageNumber));
+    } catch {
+      // abaikan bila storage diblokir
+    }
+  }, [lessonKey, numPages, pageNumber]);
+
+  function jumpToPage(p: number) {
+    const target = Math.min(Math.max(1, p), numPages || 1);
+    setPageNumber(target);
+    setJumpPageInput(String(target));
+    setViewMode("single");
+    setTocOpen(false);
+    if (canvasAreaRef.current) canvasAreaRef.current.scrollTop = 0;
+  }
+
+  function handleAreaScroll() {
+    if (viewMode !== "scroll" || !numPages || !canvasAreaRef.current) return;
+    const el = canvasAreaRef.current;
+    const ratio = el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight);
+    setScrollPage(Math.min(numPages, Math.max(1, Math.round(ratio * (numPages - 1)) + 1)));
+  }
 
   // Lock body scroll saat Fullscreen mode
   useEffect(() => {
@@ -303,6 +384,18 @@ export default function LmsPdfViewer({ fileUrl, title, allowDownload = false }: 
 
         {/* Action Controls */}
         <div className="lms-pdf-header-actions">
+          {/* Daftar isi (dari bookmark PDF) */}
+          {outline.length > 0 && !loading && !error && (
+            <button
+              type="button"
+              className={`lms-pdf-btn-icon ${tocOpen ? "active" : ""}`}
+              onClick={() => setTocOpen((v) => !v)}
+              title="Daftar Isi"
+              style={{ fontSize: "0.72rem", padding: "0 0.5rem", width: "auto", height: "auto", fontWeight: 700 }}
+            >
+              ☰ Isi
+            </button>
+          )}
           {/* Mode Switcher: Single vs Continuous (Canvas Mode Only) */}
           {readerEngine === "canvas" && !error && numPages > 1 && (
             <div
@@ -451,6 +544,41 @@ export default function LmsPdfViewer({ fileUrl, title, allowDownload = false }: 
         </div>
       </div>
 
+      {/* Daftar Isi (bookmark PDF) */}
+      {tocOpen && outline.length > 0 && !loading && !error && (
+        <div className="lms-pdf-toc" role="navigation" aria-label="Daftar isi">
+          <div className="lms-pdf-toc-head">
+            <strong>Daftar Isi</strong>
+            <button type="button" className="lms-pdf-toc-close" onClick={() => setTocOpen(false)} title="Tutup">
+              ✕
+            </button>
+          </div>
+          <ul>
+            {outline.map((item, i) => (
+              <li key={`${item.page}-${i}`}>
+                <button
+                  type="button"
+                  className={item.page === pageNumber ? "is-current" : ""}
+                  onClick={() => jumpToPage(item.page)}
+                >
+                  <span>{item.title}</span>
+                  <em>{item.page}</em>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* Cap air saat unduhan dikunci */}
+      {watermark && !allowDownload && !loading && !error && (
+        <div className="lms-pdf-watermark" aria-hidden="true">
+          {Array.from({ length: 12 }).map((_, i) => (
+            <span key={i}>{watermark}</span>
+          ))}
+        </div>
+      )}
+
       {/* Loading state for Canvas Mode */}
       {readerEngine === "canvas" && loading && (
         <div className="lms-pdf-loading">
@@ -505,33 +633,39 @@ export default function LmsPdfViewer({ fileUrl, title, allowDownload = false }: 
               {useProxy ? "🔓 Coba Jalur Langsung" : "🛡️ Muat via Server Proxy"}
             </button>
 
-            <button
-              type="button"
-              onClick={() => setReaderEngine("native")}
-              className="btn btn-sm btn-line"
-              style={{ fontWeight: 700 }}
-            >
-              🌐 Buka Mode Native Browser
-            </button>
+            {/* Penampil cadangan (native/Google Docs/tab baru) bisa memunculkan tombol
+                unduh browser — hanya untuk materi yang memang boleh diunduh. */}
+            {allowDownload && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setReaderEngine("native")}
+                  className="btn btn-sm btn-line"
+                  style={{ fontWeight: 700 }}
+                >
+                  🌐 Buka Mode Native Browser
+                </button>
 
-            <button
-              type="button"
-              onClick={() => setReaderEngine("gdocs")}
-              className="btn btn-sm btn-line"
-              style={{ fontWeight: 700 }}
-            >
-              ☁️ Buka via Google Docs Cloud
-            </button>
+                <button
+                  type="button"
+                  onClick={() => setReaderEngine("gdocs")}
+                  className="btn btn-sm btn-line"
+                  style={{ fontWeight: 700 }}
+                >
+                  ☁️ Buka via Google Docs Cloud
+                </button>
 
-            <a
-              href={fileUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-sm btn-line"
-              style={{ fontWeight: 700 }}
-            >
-              🔗 Buka di Tab Baru
-            </a>
+                <a
+                  href={fileUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-sm btn-line"
+                  style={{ fontWeight: 700 }}
+                >
+                  🔗 Buka di Tab Baru
+                </a>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -640,6 +774,7 @@ export default function LmsPdfViewer({ fileUrl, title, allowDownload = false }: 
             canvasAreaRef.current = node;
           }}
           className="lms-pdf-canvas-area"
+          onScroll={handleAreaScroll}
           style={{ display: loading || error ? "none" : "flex" }}
         >
           <Document
@@ -796,7 +931,7 @@ export default function LmsPdfViewer({ fileUrl, title, allowDownload = false }: 
       {readerEngine === "canvas" && !loading && !error && viewMode === "scroll" && numPages > 0 && (
         <div className="lms-pdf-footer">
           <span className="lms-pdf-page-indicator">
-            Total {numPages} Halaman (Mode Gulir Penuh)
+            Halaman {scrollPage} dari {numPages} (Mode Gulir)
           </span>
           <button
             type="button"

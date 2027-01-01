@@ -11,6 +11,7 @@ import { validateVoucher, consumeVoucher } from "@/lib/voucher";
 import { resolveAffiliateForCheckout, applyAffiliateDiscount, recordAffiliateConversion, getAffiliateRefCookie } from "@/lib/affiliate";
 import { fetchGoogleTokeninfo } from "@/lib/google-tokeninfo";
 import { runAfterResponse } from "@/lib/background";
+import { isDigitalProgram } from "@/lib/game3d";
 
 /**
  * POST /api/register — satu pintu untuk semua tipe program.
@@ -206,7 +207,8 @@ export async function POST(req: Request) {
 
     // ── [FIX 5 Agu 2026] Cek jadwal masih aktif — tolak pendaftaran kalau semua sudah lewat ──
     // Kalau user tidak pilih batch: pastikan ada jadwal (program.scheduleAt atau batch aktif) yang masih di masa depan.
-    if (!batchId) {
+    // Produk digital (ebook) tanpa jadwal/batch — selalu bisa dibeli.
+    if (!batchId && !isDigitalProgram(program.slug)) {
       const programScheduleFuture = program.scheduleAt && new Date(program.scheduleAt) > new Date();
       const upcomingBatch = await prisma.programBatch.findFirst({
         where: { programId: program.id, isActive: true, batchType: { not: "INHOUSE" }, scheduleAt: { gt: new Date() } },

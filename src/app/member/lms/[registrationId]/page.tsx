@@ -28,6 +28,7 @@ const LmsPdfViewer = dynamicImport(() => import("@/components/LmsPdfViewer"), {
   ),
 });
 import { getEmbedUrl } from "@/lib/video";
+import { isPrivateLessonFile } from "@/lib/lms-files";
 
 export const dynamic = "force-dynamic";
 
@@ -197,6 +198,10 @@ export default async function LmsPage({
   const canClaim = !reg.certificate && hasPaid && eligibility.eligible && !hideCertUpsell;
 
   const embedUrl = getEmbedUrl(currentLesson.videoUrl);
+  // Buku/PDF privat diambil lewat route ber-sesi; PDF publik lama tetap pakai URL aslinya.
+  const pdfFileUrl = isPrivateLessonFile(currentLesson.fileUrl)
+    ? `/api/lms/file/${registrationId}/${currentLesson.id}`
+    : currentLesson.fileUrl;
 
   const currentIndex = allLessons.findIndex((l) => l.id === currentLesson.id);
   const nextLesson = currentIndex !== -1 && currentIndex < totalLessons - 1 ? allLessons[currentIndex + 1] : null;
@@ -472,11 +477,13 @@ export default async function LmsPage({
             )}
 
             {/* Embed PDF — read-only canvas */}
-            {currentLesson.type === "PDF" && currentLesson.fileUrl && (
+            {currentLesson.type === "PDF" && pdfFileUrl && (
               <LmsPdfViewer
-                fileUrl={currentLesson.fileUrl}
+                fileUrl={pdfFileUrl}
                 title={currentLesson.title}
-                allowDownload={(currentLesson as unknown as { allowDownload?: boolean }).allowDownload ?? false}
+                allowDownload={currentLesson.allowDownload ?? false}
+                lessonKey={currentLesson.id}
+                watermark={reg.email}
               />
             )}
 

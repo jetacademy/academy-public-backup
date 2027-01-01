@@ -72,7 +72,7 @@ async function main() {
     categoryId: category?.id ?? null,
   });
 
-  await upsertProgram(EBOOK_GAME3D_SLUG, {
+  const ebookProgram = await upsertProgram(EBOOK_GAME3D_SLUG, {
     type: "KELAS",
     title: "Ebook: Membangun Game 3D dengan Claude, Blender, dan Three.js",
     tagline: "98 halaman, 17 bab, prompt siap salin — mulai hari ini tanpa menunggu batch.",
@@ -95,6 +95,33 @@ async function main() {
     isFeatured: false,
     categoryId: category?.id ?? null,
   });
+
+  // Modul LMS ebook: satu bab buku, dibaca di LMS lewat pembaca anti-unduh.
+  const ebookModuleExists = await prisma.lmsModule.findFirst({
+    where: { programId: ebookProgram.id, title: "Buku Lengkap — 98 Halaman" },
+    select: { id: true },
+  });
+  if (!ebookModuleExists) await prisma.lmsModule.create({
+    data: {
+      programId: ebookProgram.id,
+      title: "Buku Lengkap — 98 Halaman",
+      order: 0,
+      lessons: {
+        create: [
+          {
+            title: "Membangun Game 3D dengan Claude, Blender, dan Three.js",
+            type: "PDF",
+            fileUrl: "private:buku-membangun-game-3d.pdf",
+            duration: "98 halaman",
+            allowDownload: false,
+            isPreview: false,
+            order: 0,
+          },
+        ],
+      },
+    },
+  });
+  console.log("  + modul LMS + materi PDF privat (anti-unduh)");
 
   console.log("\n=== SELESAI ===");
   console.log("  /program/game-3d");
