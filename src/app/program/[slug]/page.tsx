@@ -20,7 +20,7 @@ import { getProgramBySlug } from "@/lib/programs";
 import { TYPE_LABEL, type ProgramType } from "@/lib/fallback";
 import Image from "next/image";
 import { prisma } from "@/lib/prisma";
-import { formatJadwal, formatHariTanggal, formatJam, rupiah, formatDaysLeftLabel } from "@/lib/format";
+import { formatJadwal, formatHariTanggal, formatJam, rupiah, formatDaysLeftLabel, isFreeProgram, PRICE_PENDING } from "@/lib/format";
 
 // Halaman ini di-ISR (cache 5 menit) — personalisasi member (prefill profil,
 // cek sudah terdaftar) TIDAK lagi dibaca di sini saat SSR, dipindah ke
@@ -70,7 +70,8 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
   const { program } = await getProgramBySlug(slug);
   if (!program) notFound();
 
-  const isFree = program.price === 0;
+  const isFree = isFreeProgram(program);
+  const pricePending = program.price === 0 && !isFree;
   const hasBlocks = !!(program.contentBlocks && program.contentBlocks.length > 0);
   const isTeacherProgram = program.slug === "modul-ajar-ai-untuk-guru";
   const isAiForTeachers = program.slug === "ai-for-teachers";
@@ -214,7 +215,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
     };
   });
 
-  const priceLabel = isFree ? "GRATIS" : rupiah(effectivePrice);
+  const priceLabel = isFree ? "GRATIS" : pricePending ? PRICE_PENDING : rupiah(effectivePrice);
 
   const zhcOfflineVenue = activeOfflineBatch?.offlineVenue || "Coworking Space Kota Bekasi";
   const zhcOffer: ZhcOffer = {
@@ -331,7 +332,9 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
           q: isFree ? "Apakah program ini benar-benar gratis?" : "Apakah ada biaya tambahan?",
           a: isFree
             ? "Ya, sesi webinar ini 100% gratis tanpa biaya pendaftaran."
-            : "Tidak ada. ${rupiah(program.price)} sudah mencakup seluruh materi, akses, dan e-sertifikat.",
+            : pricePending
+            ? "Biaya program diumumkan saat batch dibuka. Daftar waiting list gratis dan tidak mengikat."
+            : `Tidak ada. ${rupiah(program.price)} sudah mencakup seluruh materi, akses, dan e-sertifikat.`,
         },
         {
           q: "Apakah cocok untuk pemula?",

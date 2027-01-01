@@ -8,7 +8,7 @@ import Footer from "@/components/Footer";
 import WaFloat from "@/components/WaFloat";
 import Icon, { TYPE_ICON } from "@/components/Icon";
 import { TYPE_LABEL, type ProgramData, type ProgramType } from "@/lib/fallback";
-import { formatHariTanggal, formatJam, rupiah } from "@/lib/format";
+import { formatHariTanggal, formatJam, rupiah, isFreeProgram, PRICE_PENDING } from "@/lib/format";
 
 const TYPE_CLASS: Record<ProgramType, string> = {
   WEBINAR: "type-webinar",
@@ -216,10 +216,10 @@ export default function ProgramListClient({
                     <p className="desc">{formatHariTanggal(p.scheduleAt)}, {formatJam(p.scheduleAt)} · {p.durationLabel}</p>
                     <div className="prg-foot" style={{ marginTop: "auto", paddingTop: "1rem" }}>
                       <div className="prg-price">
-                        {p.price === 0 ? (
+                        {isFreeProgram(p) ? (
                           <b className="free">GRATIS</b>
                         ) : (
-                          <b>{rupiah(p.price)}</b>
+                          <b>{p.price === 0 ? PRICE_PENDING : rupiah(p.price)}</b>
                         )}
                         {p.priceOld && <span style={{ textDecoration: "line-through" }}>{rupiah(p.priceOld)}</span>}
                       </div>

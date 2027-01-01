@@ -65,6 +65,13 @@ export function rupiah(n: number): string {
   return "Rp " + n.toLocaleString("id-ID");
 }
 
+/** Harga 0 di Program = gratis hanya untuk WEBINAR; tipe lain harga 0 = belum diumumkan. */
+export function isFreeProgram(p: { price: number; type: string }): boolean {
+  return p.price === 0 && p.type === "WEBINAR";
+}
+
+export const PRICE_PENDING = "Harga menyusul";
+
 export function getDaysLeft(scheduleAt: Date): number {
   const diff = (new Date(scheduleAt).getTime() - Date.now()) / 86_400_000;
   return diff < 1 && diff > -0.5 ? 0 : Math.max(0, Math.ceil(diff));

@@ -311,7 +311,7 @@ export default function Game3dLanding({
                 programTitle={program.title}
                 jadwal="Batch 1 — jadwal menyusul"
                 price={0}
-                priceLabel="Gratis"
+                priceLabel="Harga menyusul"
               />
             </div>
           </div>

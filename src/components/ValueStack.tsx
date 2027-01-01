@@ -1,5 +1,5 @@
 import type { Deliverable } from "@/lib/fallback";
-import { rupiah } from "@/lib/format";
+import { rupiah, PRICE_PENDING } from "@/lib/format";
 
 /** Value stacking: daftar yang didapat + harga coret, ditutup blok harga ungu. */
 export default function ValueStack({ deliverables, price, priceOld, ctaHref, ctaLabel, isFree }: {
@@ -25,7 +25,7 @@ export default function ValueStack({ deliverables, price, priceOld, ctaHref, cta
           <div className="label">Hari ini cukup</div>
           <div className="now">
             {!isFree && priceOld ? <small>{rupiah(priceOld)}</small> : null}
-            {isFree ? "GRATIS" : rupiah(price)}
+            {isFree ? "GRATIS" : price === 0 ? PRICE_PENDING : rupiah(price)}
           </div>
         </div>
         {ctaHref && <a href={ctaHref} className="btn btn-lime">{ctaLabel ?? "Ambil Sekarang"}</a>}

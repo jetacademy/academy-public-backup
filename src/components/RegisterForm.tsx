@@ -179,7 +179,7 @@ export default function RegisterForm({
     discount && discount.code === voucherVal.trim() && discount.amount === currentTotalPrice ? discount : null;
   const appliedDiscount = activeDiscount && !("error" in activeDiscount) ? activeDiscount : null;
   const currentPriceLabel = currentUnitPrice === 0
-    ? "GRATIS"
+    ? (_priceLabel || "GRATIS")
     : rupiah(appliedDiscount ? appliedDiscount.finalAmount : currentTotalPrice);
   const isPaid = currentUnitPrice > 0;
 

@@ -7,7 +7,7 @@ import Faq from "@/components/Faq";
 import Icon, { TYPE_ICON } from "@/components/Icon";
 import { getPrograms } from "@/lib/programs";
 import { TYPE_LABEL, type ProgramType } from "@/lib/fallback";
-import { formatHariTanggal, formatJam, rupiah, getDaysLeft } from "@/lib/format";
+import { formatHariTanggal, formatJam, rupiah, getDaysLeft, isFreeProgram, PRICE_PENDING } from "@/lib/format";
 
 // ISR: regenerate setiap 5 menit. Program jarang berubah & tidak ada data personal di sini.
 export const revalidate = 300;
@@ -142,9 +142,9 @@ export default async function Home() {
                   <p className="desc">{formatHariTanggal(p.scheduleAt)}, {formatJam(p.scheduleAt)} · {p.durationLabel}</p>
                   <div className="prg-foot">
                     <div className="prg-price">
-                      {p.price === 0
+                      {isFreeProgram(p)
                         ? <b className="free">GRATIS</b>
-                        : <b>{rupiah(p.price)}</b>}
+                        : <b>{p.price === 0 ? PRICE_PENDING : rupiah(p.price)}</b>}
                       {p.priceOld && <span style={{ textDecoration: "line-through" }}>{rupiah(p.priceOld)}</span>}
                     </div>
                     <span className="dot-btn dot-k"><Icon name="arrowRight" /></span>
