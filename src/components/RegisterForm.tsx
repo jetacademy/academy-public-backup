@@ -795,7 +795,7 @@ export default function RegisterForm({
                 padding: "0.6rem 0.85rem",
                 marginBottom: "1.1rem",
                 fontSize: "0.78rem",
-                color: "#6c5ce7",
+                color: "#5B4BC4",
                 lineHeight: 1.4,
               }}>
                 <b>Mendaftarkan Rekan:</b> Sertifikat kelulusan, akun LMS, dan akses grup WhatsApp akan diterbitkan atas nama rekan Anda di bawah ini:
@@ -875,7 +875,7 @@ export default function RegisterForm({
                     {currentPriceLabel}
                   </strong>
                 </div>
-                <span style={{ fontSize: "0.74rem", background: "rgba(108, 92, 231, 0.1)", color: "#6c5ce7", fontWeight: 700, padding: "0.2rem 0.5rem", borderRadius: "6px" }}>
+                <span style={{ fontSize: "0.74rem", background: "rgba(108, 92, 231, 0.1)", color: "#5B4BC4", fontWeight: 700, padding: "0.2rem 0.5rem", borderRadius: "6px" }}>
                   {attendanceType === "OFFLINE" ? "Offline" : "Online"}
                 </span>
               </div>
@@ -971,7 +971,7 @@ export default function RegisterForm({
                     {currentPriceLabel}
                   </strong>
                 </div>
-                <span style={{ fontSize: "0.74rem", background: "rgba(108, 92, 231, 0.1)", color: "#6c5ce7", fontWeight: 700, padding: "0.2rem 0.5rem", borderRadius: "6px" }}>
+                <span style={{ fontSize: "0.74rem", background: "rgba(108, 92, 231, 0.1)", color: "#5B4BC4", fontWeight: 700, padding: "0.2rem 0.5rem", borderRadius: "6px" }}>
                   {attendanceType === "OFFLINE" ? "Offline" : "Online via Zoom"}
                 </span>
               </div>
@@ -1170,7 +1170,7 @@ export default function RegisterForm({
                     {currentPriceLabel}
                   </strong>
                 </div>
-                <span style={{ fontSize: "0.74rem", background: "rgba(108, 92, 231, 0.1)", color: "#6c5ce7", fontWeight: 700, padding: "0.2rem 0.5rem", borderRadius: "6px" }}>
+                <span style={{ fontSize: "0.74rem", background: "rgba(108, 92, 231, 0.1)", color: "#5B4BC4", fontWeight: 700, padding: "0.2rem 0.5rem", borderRadius: "6px" }}>
                   {attendanceType === "OFFLINE" ? "Offline" : "Online via Zoom"}
                 </span>
               </div>
@@ -1241,7 +1241,7 @@ export default function RegisterForm({
                 {currentPriceLabel}
               </strong>
             </div>
-            <span style={{ fontSize: "0.75rem", background: "rgba(108, 92, 231, 0.1)", color: "#6c5ce7", fontWeight: 700, padding: "0.25rem 0.6rem", borderRadius: "6px" }}>
+            <span style={{ fontSize: "0.75rem", background: "rgba(108, 92, 231, 0.1)", color: "#5B4BC4", fontWeight: 700, padding: "0.25rem 0.6rem", borderRadius: "6px" }}>
               {attendanceType === "OFFLINE" ? "Offline" : "Online via Zoom"}
             </span>
           </div>

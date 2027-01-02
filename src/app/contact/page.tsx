@@ -214,7 +214,7 @@ PT Jetschool Academy Indonesia, Bekasi, Jawa Barat.
               <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "1.2rem" }}>
                 <div>
                   <label htmlFor="name" style={{ display: "block", fontSize: "0.85rem", fontWeight: 700, color: "var(--ink)", marginBottom: "0.4rem" }}>
-                    Nama Lengkap <span style={{ color: "red" }}>*</span>
+                    Nama Lengkap <span style={{ color: "#C81E1E" }}>*</span>
                   </label>
                   <input
                     type="text"
@@ -238,7 +238,7 @@ PT Jetschool Academy Indonesia, Bekasi, Jawa Barat.
 
                 <div>
                   <label htmlFor="whatsapp" style={{ display: "block", fontSize: "0.85rem", fontWeight: 700, color: "var(--ink)", marginBottom: "0.4rem" }}>
-                    Nomor WhatsApp <span style={{ color: "red" }}>*</span>
+                    Nomor WhatsApp <span style={{ color: "#C81E1E" }}>*</span>
                   </label>
                   <input
                     type="tel"
@@ -285,7 +285,7 @@ PT Jetschool Academy Indonesia, Bekasi, Jawa Barat.
 
                 <div>
                   <label htmlFor="message" style={{ display: "block", fontSize: "0.85rem", fontWeight: 700, color: "var(--ink)", marginBottom: "0.4rem" }}>
-                    Pesan Anda <span style={{ color: "red" }}>*</span>
+                    Pesan Anda <span style={{ color: "#C81E1E" }}>*</span>
                   </label>
                   <textarea
                     id="message"

@@ -404,6 +404,10 @@
 
 .g3d-formbox .reg-card { max-width: none; }
 
+/* Teks komponen terang di dalam tema gelap g3d */
+.g3d .nav-brand-suffix { color: #C7C4F5; }
+.g3d .footer-bottom { color: rgba(255, 255, 255, 0.62); }
+
 /* ---------- Ebook ---------- */
 .g3d-book {
   display: grid;

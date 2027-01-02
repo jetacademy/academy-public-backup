@@ -599,7 +599,7 @@ export default function VibesLandingSections({ program: _program }: { program: V
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "1.5rem" }}>
             <div className="bento" style={{ padding: "2rem", border: "1px solid rgba(231, 76, 60, 0.2)", background: "rgba(231, 76, 60, 0.03)", borderRadius: "var(--r-md)" }}>
-              <span className="type-tag" style={{ background: "rgba(231, 76, 60, 0.1)", color: "#e74c3c", marginBottom: "1rem", display: "inline-block", fontWeight: 800 }}>Tanpa Skill Ini</span>
+              <span className="type-tag" style={{ background: "rgba(231, 76, 60, 0.1)", color: "#B91C1C", marginBottom: "1rem", display: "inline-block", fontWeight: 800 }}>Tanpa Skill Ini</span>
               <div style={{ display: "grid", gap: "1rem" }}>
                 {[
                   { icon: "😤", text: "Mau website → bayar developer jutaan, nunggu berbulan-bulan" },
@@ -614,7 +614,7 @@ export default function VibesLandingSections({ program: _program }: { program: V
               </div>
             </div>
             <div className="bento" style={{ padding: "2rem", border: "1px solid rgba(46, 204, 113, 0.2)", background: "rgba(46, 204, 113, 0.03)", borderRadius: "var(--r-md)" }}>
-              <span className="type-tag" style={{ background: "rgba(46, 204, 113, 0.1)", color: "#27ae60", marginBottom: "1rem", display: "inline-block", fontWeight: 800 }}>Setelah Ikut</span>
+              <span className="type-tag" style={{ background: "rgba(46, 204, 113, 0.1)", color: "#0E6B3E", marginBottom: "1rem", display: "inline-block", fontWeight: 800 }}>Setelah Ikut</span>
               <div style={{ display: "grid", gap: "1rem" }}>
                 {[
                   { icon: "✅", text: "Website sendiri jadi dalam hitungan jam, bisa update kapan pun" },

@@ -670,7 +670,7 @@
 }
 
 .zhc-agent-card:nth-child(3n+2) .zhc-agent-sub {
-  color: #d97706;
+  color: var(--orange-ink);
 }
 
 .zhc-agent-card:nth-child(3n) .zhc-agent-icon {
@@ -679,7 +679,7 @@
 }
 
 .zhc-agent-card:nth-child(3n) .zhc-agent-sub {
-  color: var(--green);
+  color: var(--green-ink);
 }
 
 .zhc-agent-card p {
@@ -1479,7 +1479,7 @@
 
 .zhc-cmd-to {
   font-weight: 800;
-  color: #128C4B;
+  color: var(--green-ink);
   flex: 0 0 auto;
 }
 

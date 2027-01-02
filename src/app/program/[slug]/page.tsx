@@ -807,7 +807,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
                     fontSize: "0.78rem",
                     fontWeight: 700,
                     letterSpacing: "0.04em",
-                    color: "#6c5ce7",
+                    color: "#5B4BC4",
                     textTransform: "uppercase",
                     marginBottom: "0.85rem",
                   }}

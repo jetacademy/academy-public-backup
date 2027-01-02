@@ -162,6 +162,8 @@
   }
 }
 
+.nav-brand-suffix { color: var(--purple); }
+
 @media (max-width: 600px) {
   .nav-brand-suffix {
     display: none;
@@ -182,6 +184,7 @@
 /* ---------- Kartu bento ---------- */
 .bento {
   background: var(--white);
+  color: var(--ink);
   border-radius: var(--r-lg);
   padding: clamp(1.4rem, 3.5vw, 2.4rem);
   box-shadow: var(--shadow);
@@ -894,13 +897,13 @@
 .prg-top { display: flex; justify-content: space-between; align-items: center; gap: .8rem; }
 .type-tag {
   display: inline-block;
-  font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+  font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
   padding: .5em 1.1em; border-radius: 999px;
   margin-bottom: 1.2rem;
 }
 .type-webinar { background: var(--purple-soft); color: var(--purple-deep); }
 .type-kelas { background: var(--purple); color: #fff; }
-.type-workshop { background: var(--orange); color: #fff; }
+.type-workshop { background: var(--orange); color: var(--ink); }
 .type-bootcamp { background: var(--ink); color: #fff; }
 .prg-card h3 {
   font-size: 1.22rem;
@@ -1021,7 +1024,7 @@
   margin-bottom: 1rem;
 }
 .step:nth-child(1) .step-num { background: var(--purple); }
-.step:nth-child(2) .step-num { background: var(--orange); }
+.step:nth-child(2) .step-num { background: var(--orange); color: var(--ink); }
 .step:nth-child(3) .step-num { background: var(--ink); }
 .step h3 { margin-bottom: .3rem; }
 .step p { color: var(--ink-soft); font-size: .88rem; }
@@ -1075,7 +1078,7 @@
   font-weight: 600; font-size: .92rem;
 }
 .stack-row .val { color: var(--ink-faint); font-size: .8rem; white-space: nowrap; text-decoration: line-through; font-weight: 700; }
-.stack-row .val.incl { text-decoration: none; color: var(--green); }
+.stack-row .val.incl { text-decoration: none; color: var(--green-ink); }
 .price-block {
   border-radius: var(--r-md);
   background: var(--purple);
@@ -1106,7 +1109,7 @@
   text-align: center;
 }
 .offer-digits .d b { display: block; font-size: 1.3rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.offer-digits .d span { font-size: .56rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); }
+.offer-digits .d span { font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); }
 
 /* ---------- Countdown (di kartu ungu) ---------- */
 .countdown { display: flex; gap: .5rem; }
@@ -1119,7 +1122,7 @@
   flex: 1;
 }
 .cd-box b { display: block; font-size: 1.45rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.cd-box span { font-size: .56rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-faint); }
+.cd-box span { font-size: .68rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-faint); }
 
 /* ---------- Testimoni chip ---------- */
 .testis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem; }
@@ -1368,7 +1371,7 @@
 }
 .footer-ahu {
   font-size: 0.78rem;
-  color: var(--ink-soft);
+  color: #9A97A4;
   margin: 0;
 }
 .footer-nav-group {
@@ -1462,6 +1465,7 @@
 /* ---------- Form ---------- */
 .reg-card {
   background: var(--white);
+  color: var(--ink);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow);
   padding: clamp(1.6rem, 4vw, 2.4rem);

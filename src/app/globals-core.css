@@ -9,7 +9,9 @@
   --chip: #F7F6F8;           /* chip abu muda di dalam kartu */
   --ink: #17161A;            /* teks utama */
   --ink-soft: #56545C;       /* teks sekunder */
-  --ink-faint: #767380;      /* teks tersier — dinaikkan dari #9C99A3 agar lolos WCAG AA (4.5:1) */
+  --ink-faint: #6A6774;      /* teks tersier — 5.0:1 di atas --bg, lolos WCAG AA */
+  --orange-ink: #B45309;     /* oranye untuk TEKS di latar terang (5.0:1) */
+  --green-ink: #0E6B3E;      /* hijau untuk TEKS di latar terang (6.6:1) */
   --line: #ECEAEE;
 
   /* palet mengikuti logo: navy roket + kuning-oranye api */
@@ -103,7 +105,7 @@ h2 { font-size: clamp(1.7rem, 3.8vw, 2.6rem); }
 h3 { font-size: 1.15rem; line-height: 1.25; letter-spacing: -.015em; }
 
 .acc-p { color: var(--purple); }
-.acc-o { color: var(--orange); }
+.acc-o { color: var(--orange-ink); }
 
 .lead { color: var(--ink-soft); font-size: clamp(1rem, 1.8vw, 1.1rem); max-width: 36rem; }
 

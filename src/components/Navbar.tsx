@@ -41,7 +41,7 @@ export default function Navbar({ minimal = false, ctaHref = "/program", ctaLabel
             height={44}
             style={{ objectFit: "contain" }}
           />
-          Jetschool <span className="nav-brand-suffix" style={{ color: "var(--purple)" }}>Academy</span>
+          Jetschool <span className="nav-brand-suffix">Academy</span>
         </Link>
 
         {!minimal && (
