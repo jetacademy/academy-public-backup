@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import { Chakra_Petch, JetBrains_Mono } from "next/font/google";
 import Faq, { type FaqEntry } from "@/components/Faq";
 import Navbar from "@/components/Navbar";
 import RegisterForm from "@/components/RegisterForm";
@@ -15,6 +15,18 @@ import {
   GALLERY_TOP,
   ebookDeliverables,
 } from "@/lib/game3d";
+
+const displayFont = Chakra_Petch({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  variable: "--font-g3d-display",
+});
+
+const monoFont = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["500", "700"],
+  variable: "--font-g3d-mono",
+});
 
 export type Game3dEbook = {
   id: string;
@@ -54,17 +66,27 @@ const FAQ_ITEMS: FaqEntry[] = [
 const TRAILERS = [
   {
     id: "348f6701-abaf-4a55-aff7-5d8aef8b4434",
+    badge: "REC · GAMEPLAY 90S",
     title: "Trailer Jelajah Bekasi — 90 detik",
-    caption: "Jelajah Bekasi — 90 detik",
-    desc: "Jalan, lari, dan kamera bebas: kota yang ditarik dari peta OpenStreetMap.",
+    caption: "Jelajah Bekasi — In-Game Capture",
+    desc: "Jalan, lari, dan kamera bebas menjelajahi kota yang ditarik langsung dari peta OpenStreetMap.",
   },
   {
     id: "e72e814f-0a48-4c8e-a651-b0038d55cc2d",
+    badge: "CINEMATIC · BLENDER",
     title: "Trailer rilis Jelajah Bekasi",
-    caption: "Trailer rilis",
-    desc: "Render sinematik dari proyek yang sama, dibuat di Blender.",
+    caption: "Trailer Rilis Sinematik",
+    desc: "Render kamera sinematik dari proyek dunia terbuka yang sama, dibuat di Blender.",
   },
 ];
+
+const CHAPTER_PHASE = (idx: number): string => {
+  if (idx < 4) return "LOADOUT";
+  if (idx < 7) return "3D ASSETS";
+  if (idx < 11) return "WORLD BUILD";
+  if (idx < 14) return "GAMEPLAY";
+  return "SHIP & LAUNCH";
+};
 
 export default function Game3dLanding({
   program,
@@ -76,7 +98,7 @@ export default function Game3dLanding({
   const bookPrice = ebook?.price ?? 0;
 
   return (
-    <div className="g3d">
+    <div className={`g3d ${displayFont.variable} ${monoFont.variable}`}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -111,76 +133,142 @@ export default function Game3dLanding({
         }}
       />
 
-      <Navbar minimal ctaHref="#daftar" ctaLabel="Daftar waiting list" ctaLabelMobile="Daftar" hideLogin />
+      <Navbar minimal ctaHref="#daftar" ctaLabel="Join Waiting List" ctaLabelMobile="Join" hideLogin />
 
-      {/* ===== HERO ===== */}
+      {/* ===== HERO: AAA GAME KEY ART ===== */}
       <section className="g3d-hero">
         <div className="g3d-hero-bg">
           <Image src="/game3d/stadion.webp" alt="" fill priority sizes="100vw" />
         </div>
+        <div className="g3d-grid-overlay" aria-hidden="true" />
+
         <div className="g3d-wrap">
           <div className="g3d-hero-in">
-            <div>
-              <span className="g3d-kicker">Pelatihan · Batch 1 segera dibuka</span>
+            <div className="g3d-hero-copy">
+              <div className="g3d-hud-top">
+                <span className="g3d-kicker">
+                  <i className="g3d-pulse" />
+                  OPEN-WORLD 3D · BATCH 1 SOON
+                </span>
+                <span className="g3d-hud-code">MAP // BEKASI_ID</span>
+              </div>
+
               <h1>
-                Bikin <em>game 3D</em> dari peta kota asli.
+                BIKIN <em>GAME 3D</em> DARI PETA KOTA ASLI.
               </h1>
+
               <p className="g3d-hero-sub">
-                Peta OpenStreetMap Bekasi ditarik jadi dunia, modelnya dirapikan di Blender, lalu
-                dijalankan di browser dengan Three.js. Claude yang menulis kodenya — kamu yang
-                memegang kemudi.
+                Tarik peta OpenStreetMap Bekasi jadi dunia terbuka, poles aset 3D di Blender,
+                lalu mainkan langsung di browser pakai Three.js. <strong>Claude</strong> yang
+                menulis kodenya — <strong>kamu</strong> yang pegang kontrol penuh.
               </p>
+
               <div className="g3d-cta-row">
-                <a href="#daftar" className="g3d-btn g3d-btn-gold">
-                  Masuk waiting list batch 1
+                <a href="#daftar" className="g3d-btn g3d-btn-primary">
+                  <span>Masuk Waiting List Batch 1</span>
+                  <span className="g3d-btn-arr" aria-hidden="true">▸</span>
                 </a>
                 {ebook && (
-                  <a href="#ebook" className="g3d-btn g3d-btn-ghost">
-                    Baca ebooknya dulu — {rupiah(bookPrice)}
+                  <a href="#ebook" className="g3d-btn g3d-btn-cyber">
+                    <span>Ebook — {rupiah(bookPrice)}</span>
                   </a>
                 )}
+                <a href="#trailer" className="g3d-btn g3d-btn-ghost">
+                  <span>▶ Trailer</span>
+                </a>
               </div>
-              <ul className="g3d-brands">
-                <li>
-                  <b>Dipakai:</b>
-                </li>
-                {BRANDS.map((b) => (
-                  <li key={b.name} className="g3d-brand">
-                    <svg viewBox="0 0 24 24" role="img" aria-label={b.name}>
-                      <path d={b.path} />
-                    </svg>
-                    {b.name}
-                  </li>
-                ))}
-              </ul>
+
+              <div className="g3d-stack-bar">
+                <span className="g3d-stack-label">ENGINE STACK //</span>
+                <ul className="g3d-brands">
+                  {BRANDS.map((b) => (
+                    <li key={b.name} className="g3d-brand">
+                      <svg viewBox="0 0 24 24" role="img" aria-label={b.name}>
+                        <path d={b.path} />
+                      </svg>
+                      {b.name}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
-            <div className="g3d-hero-cover">
-              <Image
-                src="/game3d/cover.png"
-                alt="Cover ebook Membangun Game 3D dengan Claude, Blender, dan Three.js"
-                width={641}
-                height={910}
-                priority
-              />
+
+            <div className="g3d-hero-stage">
+              <div className="g3d-hud-frame">
+                <span className="g3d-corner tl" aria-hidden="true" />
+                <span className="g3d-corner tr" aria-hidden="true" />
+                <span className="g3d-corner bl" aria-hidden="true" />
+                <span className="g3d-corner br" aria-hidden="true" />
+                <div className="g3d-hud-tag top">EDITION // 17 STAGES · 98 HAL</div>
+                <div className="g3d-hero-cover">
+                  <Image
+                    src="/game3d/cover.png"
+                    alt="Cover ebook Membangun Game 3D dengan Claude, Blender, dan Three.js"
+                    width={641}
+                    height={910}
+                    priority
+                  />
+                </div>
+                <div className="g3d-hud-tag bot">
+                  <span>▶ PLAYABLE IN BROWSER</span>
+                  <span>THREE.JS + BLENDER</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ===== TRAILER ===== */}
+      {/* ===== TELEMETRY / SPEC BAR ===== */}
+      <div className="g3d-stats">
+        <div className="g3d-stat">
+          <span className="g3d-stat-code">01 // ROADMAP</span>
+          <b>17</b>
+          <span>Mission stages, satu alur utuh</span>
+        </div>
+        <div className="g3d-stat">
+          <span className="g3d-stat-code">02 // PLAYBOOK</span>
+          <b>98</b>
+          <span>Halaman panduan + prompt siap pakai</span>
+        </div>
+        <div className="g3d-stat">
+          <span className="g3d-stat-code">03 // ENGINE</span>
+          <b>6</b>
+          <span>Render asli dari proyek game</span>
+        </div>
+        <div className="g3d-stat">
+          <span className="g3d-stat-code">04 // MAP</span>
+          <b>1</b>
+          <span>Kota nyata: Open-World Bekasi</span>
+        </div>
+      </div>
+
+      {/* ===== TRAILER: IN-GAME FOOTAGE ===== */}
       <section className="g3d-sec g3d-sec-alt" id="trailer">
         <div className="g3d-wrap">
-          <span className="g3d-kicker">Trailer · hasil proyek</span>
-          <h2>
-            Lihat dulu <em>gamenya jalan</em>.
-          </h2>
-          <p className="g3d-lead">
-            Rekaman langsung dari Jelajah Bekasi — game dunia terbuka yang dibangun dengan
-            langkah yang sama seperti yang diajarkan di pelatihan dan di ebook.
-          </p>
+          <div className="g3d-sec-head">
+            <span className="g3d-kicker">
+              <i className="g3d-pulse" />
+              IN-GAME FOOTAGE · TRAILER
+            </span>
+            <h2>
+              LIHAT DULU <em>GAMENYA JALAN</em>.
+            </h2>
+            <p className="g3d-lead">
+              Rekaman langsung dari <strong>Jelajah Bekasi</strong> — game open-world 3D yang
+              dibangun dengan alur persis seperti di pelatihan dan ebook.
+            </p>
+          </div>
           <div className="g3d-vid-grid">
             {TRAILERS.map((v) => (
               <figure key={v.id} className="g3d-vid">
+                <div className="g3d-vid-bar">
+                  <span className="g3d-rec">
+                    <i />
+                    {v.badge}
+                  </span>
+                  <span className="g3d-vid-res">HD · 16:9</span>
+                </div>
                 <div className="g3d-vid-frame">
                   <iframe
                     loading="lazy"
@@ -200,75 +288,67 @@ export default function Game3dLanding({
         </div>
       </section>
 
-      {/* ===== ANGKA ===== */}
-      <div className="g3d-stats">
-        <div className="g3d-stat">
-          <b>17</b>
-          <span>bab, satu alur</span>
-        </div>
-        <div className="g3d-stat">
-          <b>98</b>
-          <span>halaman panduan</span>
-        </div>
-        <div className="g3d-stat">
-          <b>6</b>
-          <span>render dari proyek</span>
-        </div>
-        <div className="g3d-stat">
-          <b>1</b>
-          <span>kota nyata: Bekasi</span>
-        </div>
-      </div>
-
-      {/* ===== GALERI ===== */}
+      {/* ===== GALERI: WORLD SHOWCASE ===== */}
       <section className="g3d-sec" id="galeri">
         <div className="g3d-wrap">
-          <h2>
-            Bukan mockup. Ini <em>hasil render</em> proyeknya.
-          </h2>
-          <p className="g3d-lead">
-            Semua gambar di halaman ini keluar dari Jelajah Bekasi — game dunia terbuka yang
-            dibangun dengan langkah yang sama seperti yang diajarkan di pelatihan dan di ebook.
-          </p>
+          <div className="g3d-sec-head">
+            <span className="g3d-kicker">WORLD SHOWCASE · PHOTO MODE</span>
+            <h2>
+              BUKAN MOCKUP. INI <em>HASIL RENDER</em> PROYEKNYA.
+            </h2>
+            <p className="g3d-lead">
+              Seluruh tangkapan layar berikut keluar langsung dari proyek Jelajah Bekasi — dari
+              peta OpenStreetMap sampai pencahayaan golden hour.
+            </p>
+          </div>
 
           <div className="g3d-gal">
-            {GALLERY_TOP.map((g) => (
+            {GALLERY_TOP.map((g, idx) => (
               <figure key={g.src} className="g3d-shot">
                 <Image src={g.src} alt={g.alt} fill sizes="(max-width: 900px) 100vw, 60vw" />
+                <span className="g3d-shot-hud">CAM 0{idx + 1} // IN-ENGINE</span>
                 <figcaption>{g.caption}</figcaption>
               </figure>
             ))}
           </div>
           <div className="g3d-gal-row">
-            {GALLERY_BOTTOM.map((g) => (
+            {GALLERY_BOTTOM.map((g, idx) => (
               <figure key={g.src} className="g3d-shot">
                 <Image src={g.src} alt={g.alt} fill sizes="(max-width: 520px) 100vw, 25vw" />
+                <span className="g3d-shot-hud">CAM 0{idx + 3}</span>
                 <figcaption>{g.caption}</figcaption>
               </figure>
             ))}
           </div>
           <p className="g3d-shot-note">
-            Data peta © OpenStreetMap contributors. Model, tekstur, dan render dibuat sendiri dari
-            peta tersebut.
+            Data peta © OpenStreetMap contributors. Model 3D, tekstur, dan render dibuat sendiri
+            dari data peta tersebut.
           </p>
         </div>
       </section>
 
-      {/* ===== KURIKULUM ===== */}
+      {/* ===== KURIKULUM: 17 MISSION STAGES ===== */}
       <section className="g3d-sec g3d-sec-alt" id="kurikulum">
         <div className="g3d-wrap">
-          <h2>
-            Dari peta ke game, <em>17 bab</em> berurutan.
-          </h2>
-          <p className="g3d-lead">
-            Tidak ada langkah yang dilewati. Urutannya sama persis dengan yang dipakai saat
-            membangun Jelajah Bekasi.
-          </p>
+          <div className="g3d-sec-head">
+            <span className="g3d-kicker">MISSION ROADMAP · 17 STAGES</span>
+            <h2>
+              DARI PETA KE GAME, <em>17 STAGE</em> BERURUTAN.
+            </h2>
+            <p className="g3d-lead">
+              Tidak ada langkah yang dilompati. Urutan build-nya sama persis dengan yang dipakai
+              saat merakit Jelajah Bekasi dari nol sampai playable di browser.
+            </p>
+          </div>
           <ol className="g3d-chapters">
-            {CHAPTERS.map((c) => (
+            {CHAPTERS.map((c, idx) => (
               <li key={c.no}>
-                <i>{c.no}</i>
-                <div>
+                <div className="g3d-stage-no">
+                  <span>STG</span>
+                  <i>{c.no}</i>
+                </div>
+                <div className="g3d-stage-body">
+                  <span className="g3d-stage-phase">{CHAPTER_PHASE(idx)}</span>
                   <b>{c.title}</b>
                   <p>{c.desc}</p>
                 </div>
@@ -278,78 +358,91 @@ export default function Game3dLanding({
         </div>
       </section>
 
-      {/* ===== EBOOK ===== */}
+      {/* ===== EBOOK: START SOLO TODAY ===== */}
       {ebook && (
         <section className="g3d-sec" id="ebook">
           <div className="g3d-wrap">
-            <span className="g3d-kicker">Ebook · bisa dibaca hari ini</span>
-            <div className="g3d-book">
-              <div className="g3d-book-cover">
-                <Image
-                  src="/game3d/cover.png"
-                  alt="Cover ebook Membangun Game 3D"
-                  width={641}
-                  height={910}
-                />
-              </div>
-              <div>
-                <h2>Membangun Game 3D dengan Claude, Blender, dan Three.js</h2>
-                <p className="g3d-lead">
-                  Ditulis dari dokumen kerja proyek Jelajah Bekasi: lengkap dengan prompt yang
-                  bisa langsung disalin, bukan sekadar teori.
-                </p>
-                <ul className="g3d-checks">
-                  {ebookDeliverables.map((d) => (
-                    <li key={d}>{d}</li>
-                  ))}
-                </ul>
-                <div className="g3d-price">
-                  <b>{rupiah(bookPrice)}</b>
-                  {ebook.priceOld ? <s>{rupiah(ebook.priceOld)}</s> : null}
-                  <span>Sekali bayar</span>
+            <div className="g3d-panel-shell">
+              <div className="g3d-book">
+                <div className="g3d-book-cover">
+                  <div className="g3d-book-frame">
+                    <Image
+                      src="/game3d/cover.png"
+                      alt="Cover ebook Membangun Game 3D"
+                      width={641}
+                      height={910}
+                    />
+                  </div>
+                  <div className="g3d-book-meta">
+                    <span>PDF · 98 HALAMAN</span>
+                    <span>INSTANT ACCESS</span>
+                  </div>
                 </div>
-                <div className="g3d-formbox">
-                  <RegisterForm
-                    programId={ebook.id}
-                    programSlug={ebook.slug}
-                    programTitle={ebook.title}
-                    jadwal="Akses dikirim otomatis setelah pembayaran"
-                    price={ebook.price}
-                    priceLabel={rupiah(ebook.price)}
-                  />
+                <div>
+                  <span className="g3d-kicker">SOLO MODE · BISA MULAI HARI INI</span>
+                  <h2>
+                    MEMBANGUN <em>GAME 3D</em> DENGAN CLAUDE, BLENDER &amp; THREE.JS
+                  </h2>
+                  <p className="g3d-lead">
+                    Ditulis langsung dari dokumen kerja Jelajah Bekasi: lengkap dengan prompt yang
+                    bisa kamu salin dan jalankan hari ini juga.
+                  </p>
+                  <ul className="g3d-checks">
+                    {ebookDeliverables.map((d) => (
+                      <li key={d}>{d}</li>
+                    ))}
+                  </ul>
+                  <div className="g3d-price">
+                    <b>{rupiah(bookPrice)}</b>
+                    {ebook.priceOld ? <s>{rupiah(ebook.priceOld)}</s> : null}
+                    <span>Sekali Bayar · Akses Instan</span>
+                  </div>
+                  <div className="g3d-formbox">
+                    <RegisterForm
+                      programId={ebook.id}
+                      programSlug={ebook.slug}
+                      programTitle={ebook.title}
+                      jadwal="Akses dikirim otomatis setelah pembayaran"
+                      price={ebook.price}
+                      priceLabel={rupiah(ebook.price)}
+                    />
+                  </div>
+                  <p className="g3d-note" style={{ marginTop: "1rem" }}>
+                    Setelah lunas, link unduhan PDF langsung dikirim ke WhatsApp &amp; email dan
+                    tersimpan permanen di dashboard member.
+                  </p>
                 </div>
-                <p className="g3d-note" style={{ marginTop: "1rem" }}>
-                  Setelah lunas, tautan unduhan PDF dikirim ke WhatsApp dan email — dan tersimpan
-                  di dashboard member, jadi bisa dibaca ulang kapan pun.
-                </p>
               </div>
             </div>
           </div>
         </section>
       )}
 
-      {/* ===== BATCH / WAITING LIST ===== */}
+      {/* ===== BATCH / WAITING LIST: CO-OP LIVE ===== */}
       <section className="g3d-sec g3d-sec-alt" id="daftar" data-sticky-hide>
         <div className="g3d-wrap">
-          <span className="g3d-kicker">Pelatihan · batch menyusul</span>
           <div className="g3d-batch">
             <div>
+              <span className="g3d-kicker">
+                <i className="g3d-pulse" />
+                CO-OP LIVE CLASS · BATCH 1 SOON
+              </span>
               <h2>
-                Batch 1 sedang <em>disiapkan</em>.
+                BATCH 1 SEDANG <em>DISIAPKAN</em>.
               </h2>
               <p className="g3d-lead">
-                Kelas berjalan live dengan pendampingan, bukan tontonan rekaman. Bentuk sesi,
-                jadwal, dan harga diumumkan begitu kuota batch dibuka.
+                Kelas berjalan live dengan pendampingan langsung — bukan sekadar nonton rekaman.
+                Jadwal &amp; harga dibuka lebih dulu untuk peserta waiting list.
               </p>
               <ul className="g3d-batch-list">
-                <li>Sesi live bareng instruktur — tanya jawab langsung saat praktik</li>
-                <li>Berkas proyek Jelajah Bekasi: peta, model, dan kode yang sudah jalan</li>
-                <li>Grup WhatsApp peserta untuk tanya jawab di antara sesi</li>
-                <li>Rekaman sesi + e-sertifikat setelah batch selesai</li>
+                <li>Sesi live bareng instruktur — tanya jawab &amp; debug langsung saat praktik</li>
+                <li>Full project files Jelajah Bekasi: peta, model 3D, dan kode yang sudah jalan</li>
+                <li>Grup WhatsApp squad peserta untuk diskusi &amp; showcase progres</li>
+                <li>Rekaman sesi selamanya + e-sertifikat resmi setelah batch selesai</li>
               </ul>
               <p className="g3d-note">
-                Waiting list gratis dan tidak mengikat. Kamu dihubungi lebih dulu saat batch 1
-                dibuka — Kabari lewat WhatsApp sebelum diumumkan ke publik.
+                Waiting list 100% gratis dan tidak mengikat. Kamu dikabari duluan via WhatsApp
+                sebelum kuota dibuka ke publik.
               </p>
             </div>
             <div className="g3d-formbox">
@@ -359,7 +452,7 @@ export default function Game3dLanding({
                 programTitle={program.title}
                 jadwal="Batch 1 — jadwal menyusul"
                 price={0}
-                priceLabel="Harga menyusul"
+                priceLabel="Waiting List Gratis"
               />
             </div>
           </div>
@@ -367,11 +460,14 @@ export default function Game3dLanding({
       </section>
 
       {/* ===== FAQ ===== */}
-      <section className="g3d-sec" id="faq">
+      <section className="g3d-sec g3d-faq" id="faq">
         <div className="g3d-wrap">
-          <div className="bento reveal">
-            <div className="section-head center">
-              <h2>Pertanyaan umum.</h2>
+          <div className="g3d-faq-panel">
+            <div className="g3d-sec-head center">
+              <span className="g3d-kicker">INTEL // FAQ</span>
+              <h2>
+                PERTANYAAN <em>UMUM</em>.
+              </h2>
             </div>
             <Faq items={FAQ_ITEMS} />
           </div>
@@ -381,13 +477,13 @@ export default function Game3dLanding({
       <SiteFooter />
 
       <div className="sticky-spacer" />
-      <div className="sticky-cta">
+      <div className="sticky-cta g3d-sticky">
         <div>
-          <b>Waiting list gratis</b>
+          <b>Waiting List Gratis</b>
           <small>Batch 1 — jadwal menyusul</small>
         </div>
-        <a href="#daftar" className="btn btn-lime">
-          Daftar
+        <a href="#daftar" className="g3d-btn g3d-btn-primary g3d-sticky-btn">
+          Join ▸
         </a>
       </div>
       <StickyCtaAutoHide />
