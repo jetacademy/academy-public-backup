@@ -485,6 +485,55 @@
   font-weight: 900;
 }
 
+/* ---------- Trailer video (Bunny Stream) ---------- */
+.g3d-vid-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.9rem, 2.4vw, 1.5rem);
+  margin-top: 1.8rem;
+}
+
+.g3d-vid {
+  margin: 0;
+  background: var(--g-panel);
+  border: 1px solid var(--g-line);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.g3d-vid-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+
+.g3d-vid-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.g3d-vid figcaption {
+  padding: 0.85rem 1rem 1rem;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.g3d-vid figcaption b {
+  font-size: 0.95rem;
+  color: #fff;
+}
+
+.g3d-vid figcaption span {
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--g-mut);
+}
+
 /* ---------- FAQ di atas tema gelap ---------- */
 .g3d-faq .reg-card,
 .g3d-faq .faq-item { color: var(--ink); }
@@ -501,6 +550,7 @@
   .g3d-gal { grid-template-columns: 1fr; }
   .g3d-gal .g3d-shot { aspect-ratio: 16 / 9; }
   .g3d-gal-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g3d-vid-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 520px) {

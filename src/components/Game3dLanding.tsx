@@ -51,6 +51,21 @@ const FAQ_ITEMS: FaqEntry[] = [
   },
 ];
 
+const TRAILERS = [
+  {
+    id: "348f6701-abaf-4a55-aff7-5d8aef8b4434",
+    title: "Trailer Jelajah Bekasi — 90 detik",
+    caption: "Jelajah Bekasi — 90 detik",
+    desc: "Jalan, lari, dan kamera bebas: kota yang ditarik dari peta OpenStreetMap.",
+  },
+  {
+    id: "e72e814f-0a48-4c8e-a651-b0038d55cc2d",
+    title: "Trailer rilis Jelajah Bekasi",
+    caption: "Trailer rilis",
+    desc: "Render sinematik dari proyek yang sama, dibuat di Blender.",
+  },
+];
+
 export default function Game3dLanding({
   program,
   ebook,
@@ -148,6 +163,39 @@ export default function Game3dLanding({
                 priority
               />
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ===== TRAILER ===== */}
+      <section className="g3d-sec g3d-sec-alt" id="trailer">
+        <div className="g3d-wrap">
+          <span className="g3d-kicker">Trailer · hasil proyek</span>
+          <h2>
+            Lihat dulu <em>gamenya jalan</em>.
+          </h2>
+          <p className="g3d-lead">
+            Rekaman langsung dari Jelajah Bekasi — game dunia terbuka yang dibangun dengan
+            langkah yang sama seperti yang diajarkan di pelatihan dan di ebook.
+          </p>
+          <div className="g3d-vid-grid">
+            {TRAILERS.map((v) => (
+              <figure key={v.id} className="g3d-vid">
+                <div className="g3d-vid-frame">
+                  <iframe
+                    loading="lazy"
+                    title={v.title}
+                    src={`https://iframe.mediadelivery.net/embed/707807/${v.id}?autoplay=false&loop=false&muted=false&preload=true&responsive=true`}
+                    allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
+                    allowFullScreen
+                  />
+                </div>
+                <figcaption>
+                  <b>{v.caption}</b>
+                  <span>{v.desc}</span>
+                </figcaption>
+              </figure>
+            ))}
           </div>
         </div>
       </section>
