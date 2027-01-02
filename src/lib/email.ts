@@ -36,7 +36,7 @@ function getTransporter() {
   return transporter;
 }
 
-export async function sendEmail({ to, subject, html }: EmailPayload) {
+export async function sendEmail({ to, subject, html }: EmailPayload): Promise<boolean> {
   const from = process.env.SMTP_FROM ?? `Jetschool Academy <${process.env.SMTP_USER}>`;
   const client = getTransporter();
 
@@ -44,7 +44,7 @@ export async function sendEmail({ to, subject, html }: EmailPayload) {
     try {
       await client.sendMail({ from, to, subject, html });
       console.log(`[Email] Berhasil dikirim ke: ${to} (Subject: ${subject})`);
-      return;
+      return true;
     } catch (err) {
       console.error("[Email] Gagal mengirim lewat SMTP:", err);
     }
@@ -70,8 +70,10 @@ ${html.replace(/<[^>]*>/g, " ").trim()}
 
     fs.appendFileSync(logFile, logMessage, "utf-8");
     console.log(`\n[Email Simulation Dev] Ke: ${to}\nSubjek: ${subject}\nTeks tercatat di: scratch/emails.log\n`);
+    return true;
   } else {
     console.warn(`[Email] Gagal kirim ke ${to} — SMTP tidak tersedia.`);
+    return false;
   }
 }
 

@@ -46,8 +46,10 @@ export async function sendOtp(identifier: string, forceEmail: boolean = false): 
 
   let code: string;
   let isNew = false;
+  let otpId: string | null = null;
   if (activeOtp && forceEmail) {
     code = activeOtp.code;
+    otpId = activeOtp.id;
   } else if (activeOtp) {
     const remaining = Math.ceil((activeOtp.expiresAt.getTime() - Date.now()) / 1000);
     return { ok: false, error: `Kode OTP sudah dikirim. Coba lagi dalam ${remaining} detik.` };
@@ -58,9 +60,10 @@ export async function sendOtp(identifier: string, forceEmail: boolean = false): 
 
   if (isNew) {
     const expiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
-    await prisma.otpCode.create({
+    const created = await prisma.otpCode.create({
       data: { identifier, code, expiresAt },
     });
+    otpId = created.id;
   }
 
   let waSent = false;
@@ -73,7 +76,7 @@ export async function sendOtp(identifier: string, forceEmail: boolean = false): 
         to: emailAddr,
         subject: "Kode Verifikasi Jetschool Academy",
         html: getOtpEmailHtml(code),
-      }).then(() => true).catch((err) => {
+      }).catch((err) => {
         console.error("[otp] Gagal kirim email (forced):", err);
         return false;
       });
@@ -97,12 +100,22 @@ export async function sendOtp(identifier: string, forceEmail: boolean = false): 
           to: emailAddr,
           subject: "Kode Verifikasi Jetschool Academy",
           html: getOtpEmailHtml(code),
-        }).then(() => true).catch((err) => {
+        }).catch((err) => {
           console.error("[otp] Gagal kirim email fallback:", err);
           return false;
         });
       }
     }
+  }
+
+  // Tidak ada kanal yang berhasil — hapus OTP agar pengguna bisa coba lagi tanpa menunggu 5 menit.
+  if (!waSent && !emailSent) {
+    if (otpId) await prisma.otpCode.delete({ where: { id: otpId } }).catch(() => {});
+    return {
+      ok: false,
+      channel: "none",
+      error: "Gagal mengirim kode verifikasi. WhatsApp dan email sedang tidak tersedia — coba lagi beberapa saat.",
+    };
   }
 
   return {
